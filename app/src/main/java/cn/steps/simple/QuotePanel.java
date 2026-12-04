@@ -36,17 +36,17 @@ final class QuotePanel extends LinearLayout {
         prefs = context.getSharedPreferences("daily_quote_v1", Context.MODE_PRIVATE);
         setOrientation(VERTICAL);
         setPadding(dp(18), dp(16), dp(18), dp(16));
-        setBackground(background(Color.rgb(247, 249, 252), 18));
+        setBackground(background(Color.rgb(245, 246, 247), 18));
 
-        TextView title = label("每日一言", 13, Color.rgb(11, 87, 208));
+        TextView title = label("每日一言", 13, Color.rgb(98, 106, 114));
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         addView(title);
-        quote = label("山重水复疑无路，柳暗花明又一村。", 15, Color.rgb(31, 31, 31));
+        quote = label("山重水复疑无路，柳暗花明又一村。", 15, Color.rgb(63, 68, 74));
         quote.setLineSpacing(dp(4), 1f);
         LayoutParams quoteParams = new LayoutParams(-1, -2);
         quoteParams.topMargin = dp(10);
         addView(quote, quoteParams);
-        source = label("宋 · 陆游《游山西村》", 11, Color.rgb(95, 99, 104));
+        source = label("宋 · 陆游《游山西村》", 11, Color.rgb(133, 139, 146));
         LayoutParams sourceParams = new LayoutParams(-1, -2);
         sourceParams.topMargin = dp(8);
         addView(source, sourceParams);
