@@ -24,16 +24,15 @@ import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private final int blue = Color.rgb(16,163,127), ink = Color.rgb(32,33,35), muted = Color.rgb(107,114,128), surface = Color.rgb(247,247,248);
+    private final int blue = Color.rgb(100,108,116), ink = Color.rgb(55,60,66), muted = Color.rgb(126,133,140), surface = Color.rgb(245,246,247);
     private EditText account, password, steps;
     private TextView stepsValue, updateStatus;
     private SeekBar stepSlider;
     private Button updateButton;
-    private int minimumSteps = 0, lastSuccessfulSteps = 0;
+    private int minimumSteps = 1, lastSuccessfulSteps = 0, lastSubmittedSteps = 0;
     private long updateDownloadId = -1;
     private Uri pendingUpdateUri;
     private ImageButton eye;
-    private Button redeem;
     private boolean passwordVisible=false;
     private TextView result, resultTitle;
     private SubmitIndicator submitIndicator;
@@ -76,7 +75,6 @@ public class MainActivity extends Activity {
     private void label(LinearLayout l, String s) { add(l, text(s,13,muted,true),18); }
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().setStatusBarColor(surface);
         getWindow().setNavigationBarColor(surface);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
@@ -114,10 +112,10 @@ public class MainActivity extends Activity {
         label(card,"目标步数");
         steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
         stepsValue = text("15,570 步",30,blue,true); add(card,stepsValue,8);
-        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(68)); stepSlider.setPadding(dp(6),dp(22),dp(6),dp(22)); stepSlider.setScaleY(1.8f); stepSlider.setThumbOffset(dp(14)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
-        TextView rangeHint=text("可调范围：1–98,800 步",12,muted,false); add(card,rangeHint,0);
+        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(88)); stepSlider.setPadding(dp(8),dp(28),dp(8),dp(28)); stepSlider.setScaleY(2.1f); stepSlider.setThumbOffset(dp(18)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
+        TextView rangeHint=text("最低步数跟随上次提交记录，不可调低",12,muted,false); add(card,rangeHint,0);
         stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.min(98800,minimumSteps+progress*100);steps.setText(Integer.toString(value));stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.max(minimumSteps,Math.min(98800,minimumSteps+progress));steps.setText(Integer.toString(value));stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
             public void onStartTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}
             public void onStopTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
         });
@@ -136,20 +134,14 @@ public class MainActivity extends Activity {
         add(membershipCard,membershipTitle,0); add(membershipCard,membershipDetail,6);
         checkExpiry=new Button(this); checkExpiry.setText("重新检查"); checkExpiry.setTextColor(blue);
         checkExpiry.setTextSize(12); checkExpiry.setAllCaps(false);
-        checkExpiry.setBackground(bg(Color.rgb(220,232,255),18));checkExpiry.setMinHeight(0);checkExpiry.setMinimumHeight(0);checkExpiry.setPadding(dp(10),0,dp(10),0);
+        checkExpiry.setBackground(bg(Color.rgb(235,237,239),18));checkExpiry.setMinHeight(0);checkExpiry.setMinimumHeight(0);checkExpiry.setPadding(dp(10),0,dp(10),0);
         LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);
         FrameLayout checkTouch=new FrameLayout(this);
-        checkTouch.addView(checkExpiry,new FrameLayout.LayoutParams(dp(90),dp(34),Gravity.CENTER));
+        checkTouch.addView(checkExpiry,new FrameLayout.LayoutParams(dp(104),dp(36),Gravity.CENTER));
         checkTouch.setOnClickListener(v->checkMembership(true));
-        actions.addView(checkTouch,new LinearLayout.LayoutParams(dp(100),dp(48)));
+        actions.addView(checkTouch,new LinearLayout.LayoutParams(dp(120),dp(48)));
         checkExpiry.setOnClickListener(v->checkMembership(true));
-        redeem=new Button(this);redeem.setText("兑换卡密");redeem.setTextColor(blue);redeem.setTextSize(12);
-        redeem.setAllCaps(false);redeem.setBackground(bg(Color.rgb(220,232,255),18));redeem.setMinHeight(0);redeem.setMinimumHeight(0);redeem.setPadding(dp(10),0,dp(10),0);
-        FrameLayout redeemTouch=new FrameLayout(this);
-        redeemTouch.addView(redeem,new FrameLayout.LayoutParams(dp(90),dp(34),Gravity.CENTER));
-        redeemTouch.setOnClickListener(v->{if(!busy)showRedemption();});
-        LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(100),dp(48));rp.leftMargin=dp(10);actions.addView(redeemTouch,rp);
-        redeem.setOnClickListener(v->showRedemption());add(membershipCard,actions,12);
+        add(membershipCard,actions,12);
         account.setOnFocusChangeListener((v,hasFocus)->{if(!hasFocus)checkMembership(false);});
         account.addTextChangedListener(new TextWatcher(){
             public void beforeTextChanged(CharSequence s,int a,int c,int f){}
@@ -170,23 +162,27 @@ public class MainActivity extends Activity {
         clear.setOnClickListener(v->{submitIndicator.pause();submitIndicator.setVisibility(View.GONE);vault.clear();remember.setChecked(false);account.setText("");password.setText("");resultTitle.setText("已清除");result.setText("本机保存的账号密码已删除。");});
         quotePanel=new QuotePanel(this);add(root,quotePanel,20);
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
-        LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER); updateCard.setPadding(dp(12),dp(10),dp(12),dp(10)); add(root,updateCard,18);
-        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER); add(updateCard,updateStatus,0);
-        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(40)); updateButton.setMinimumHeight(dp(40)); updateButton.setPadding(dp(18),0,dp(18),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(220,222,225)),bg(Color.rgb(238,239,241),20),bg(Color.WHITE,20))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(124),dp(40)); updateParams.gravity=Gravity.CENTER; updateParams.topMargin=dp(8); updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
+        LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER_VERTICAL); updateCard.setPadding(dp(12),dp(10),dp(12),dp(10)); add(root,updateCard,18);
+        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER_VERTICAL|Gravity.START); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(0,dp(40),1));
+        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(40)); updateButton.setMinimumHeight(dp(40)); updateButton.setPadding(dp(18),0,dp(18),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(215,218,221)),bg(Color.rgb(235,237,239),20),bg(Color.WHITE,20))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(124),dp(40)); updateParams.gravity=Gravity.CENTER_VERTICAL; updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
         TextView developer=text("开发者 · @π",12,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,16);
-        lastSuccessfulSteps=getPreferences(MODE_PRIVATE).getInt("last_successful_steps",0);
-        int savedSteps=getPreferences(MODE_PRIVATE).getInt("steps",15570);
-        configureStepSlider(Math.max(lastSuccessfulSteps,savedSteps));
+        android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
+        lastSuccessfulSteps=prefs.getInt("last_successful_steps",0);
+        int savedSteps=prefs.getInt("steps",15570);
+        int migratedSubmitted=prefs.getInt("last_submitted_steps",
+            prefs.contains("last_successful_steps")?lastSuccessfulSteps:(prefs.contains("steps")?savedSteps:0));
+        lastSubmittedSteps=Math.max(lastSuccessfulSteps,migratedSubmitted);
+        configureStepSlider(Math.max(lastSubmittedSteps,savedSteps));
         try { JSONObject saved=vault.load();if(saved!=null){account.setText(saved.optString("account"));password.setText(saved.optString("password"));remember.setChecked(true);} }
         catch(Exception e){vault.clear();result.setText("保存的信息无法解密，请重新输入。");}
     }
 
     private void configureStepSlider(int selected) {
-        minimumSteps=Math.max(1,Math.min(98800,lastSuccessfulSteps>0?lastSuccessfulSteps:1));
+        minimumSteps=Math.max(1,Math.min(98800,Math.max(lastSuccessfulSteps,lastSubmittedSteps)));
         int value=Math.max(minimumSteps,Math.min(98800,selected));
         steps.setText(Integer.toString(value));
-        stepSlider.setMax((98800-minimumSteps+99)/100);
-        stepSlider.setProgress(Math.min(stepSlider.getMax(),(value-minimumSteps+50)/100));
+        stepSlider.setMax(98800-minimumSteps);
+        stepSlider.setProgress(Math.max(0,Math.min(stepSlider.getMax(),value-minimumSteps)));
         stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
     }
     private String getVersionName() {
@@ -280,7 +276,6 @@ public class MainActivity extends Activity {
         if(start>=0&&end>=0)password.setSelection(Math.min(start,password.length()),Math.min(end,password.length()));
         eye.setImageDrawable(new EyeDrawable(visible));eye.setContentDescription(visible?"隐藏密码":"显示密码");
     }
-    private void showRedemption(){showRedemption("");}
     private void showRedemption(String initialCard) {
         if(busy)return;
         final String user=account.getText().toString().trim(),pass=password.getText().toString();
@@ -328,7 +323,7 @@ public class MainActivity extends Activity {
         dialog.show();
     }
     private void setBusy(boolean active) {
-        busy=active;submit.setEnabled(!active);submit.setText(active?"正在提交…":"立即提交");account.setEnabled(!active);password.setEnabled(!active);steps.setEnabled(!active);stepSlider.setEnabled(!active);eye.setEnabled(!active);redeem.setEnabled(!active);remember.setEnabled(!active);clear.setEnabled(!active);
+        busy=active;submit.setEnabled(!active);submit.setText(active?"正在提交…":"立即提交");account.setEnabled(!active);password.setEnabled(!active);steps.setEnabled(!active);stepSlider.setEnabled(!active);eye.setEnabled(!active);remember.setEnabled(!active);clear.setEnabled(!active);
     }
     private String redact(String s,String user,String pass) {
         if(!pass.isEmpty())s=s.replace(pass,"[密码已隐藏]");if(!user.isEmpty())s=s.replace(user,"[账号已隐藏]");return s.length()>1200?s.substring(0,1200):s;
@@ -341,7 +336,9 @@ public class MainActivity extends Activity {
         catch(IllegalArgumentException e){resultTitle.setText("请检查输入");result.setText(e.getMessage());return;}
         try{if(remember.isChecked())vault.save(user,pass);else vault.clear();}
         catch(Exception e){resultTitle.setText("无法加密保存");result.setText("请取消记住密码后重试。");return;}
-        getPreferences(MODE_PRIVATE).edit().putInt("steps",n).apply();
+        lastSubmittedSteps=Math.max(lastSubmittedSteps,n);
+        getPreferences(MODE_PRIVATE).edit().putInt("steps",n).putInt("last_submitted_steps",lastSubmittedSteps).apply();
+        configureStepSlider(n);
         InputMethodManager keyboard=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);keyboard.hideSoftInputFromWindow(steps.getWindowToken(),0);
         setBusy(true);submitIndicator.resume();submitIndicator.showState(SubmitIndicator.LOADING);resultTitle.setText("正在连接服务");result.setText("正在提交 "+n+" 步，请勿重复操作。");
         worker.execute(()->{
@@ -388,7 +385,7 @@ public class MainActivity extends Activity {
         long now=System.currentTimeMillis();
         boolean expired=membership.expired(now), soon=membership.soon(now);
         membershipTitle.setText(membership.title(now));
-        membershipTitle.setTextColor(expired?Color.rgb(179,38,30):soon?Color.rgb(146,83,0):ink);
+        membershipTitle.setTextColor(ink);
         membershipDetail.setText(membership.detail(now)+"\n再次进入应用或点击按钮可重新查询。");
         String key=checkedAccount+":"+membership.expiry+":"+(expired?"expired":"soon");
         if((expired||soon)&&!key.equals(alerted)&&hasWindowFocus()) {
