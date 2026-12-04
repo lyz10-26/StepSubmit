@@ -5,7 +5,6 @@ import android.os.*;
 import android.content.*;
 import android.net.Uri;
 import android.app.DownloadManager;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -96,7 +95,7 @@ public class MainActivity extends Activity {
         add(root,text("步数助手",14,blue,true),0);
         add(root,text("轻松同步每一步",28,ink,false),16);
         add(root,text("设置目标步数，点击即可提交",14,muted,false),6);
-        LinearLayout card = column(); card.setPadding(0,0,0,0); add(root,card,12);
+        LinearLayout card = column(); card.setBackground(bg(Color.WHITE,20)); card.setPadding(dp(18),dp(14),dp(18),dp(18)); add(root,card,12);
         label(card,"Zepp 账号"); account = input("邮箱 / 手机号",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS); add(card,account,8);
         label(card,"密码");
         FrameLayout passrow = new FrameLayout(this);
@@ -128,7 +127,7 @@ public class MainActivity extends Activity {
         cardPanel=new CardPanel(this,key->showRedemption(key));add(card,cardPanel,14);
         TextView note=text("由 zepp.net.cn 提供提交服务，账号密码将发送至该网站。",11,muted,false);note.setLineSpacing(dp(3),1);add(card,note,14);
         LinearLayout membershipCard = column();
-        membershipCard.setBackground(bg(Color.rgb(240,244,249),20));
+        membershipCard.setBackground(bg(Color.WHITE,20));
         membershipCard.setPadding(dp(18),dp(16),dp(18),dp(12));
         add(root,membershipCard,24);
         membershipTitle=text("卡密有效期",15,ink,true);
