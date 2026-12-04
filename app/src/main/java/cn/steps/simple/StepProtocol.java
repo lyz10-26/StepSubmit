@@ -11,8 +11,8 @@ public final class StepProtocol {
         if (password.isEmpty()) throw new IllegalArgumentException("请输入 Zepp 密码");
         int n;
         try { n = Integer.parseInt(steps.trim()); }
-        catch (NumberFormatException e) { throw new IllegalArgumentException("步数必须为 1–98800 的整数"); }
-        if (n < 1 || n > 98800) throw new IllegalArgumentException("步数必须为 1–98800 的整数");
+        catch (NumberFormatException e) { throw new IllegalArgumentException("步数必须为 0–98800 的整数"); }
+        if (n < 0 || n > 98800) throw new IllegalArgumentException("步数必须为 0–98800 的整数");
         return n;
     }
     private static String encode(String value) throws UnsupportedEncodingException {

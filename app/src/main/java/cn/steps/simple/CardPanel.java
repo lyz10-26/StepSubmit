@@ -31,9 +31,9 @@ final class CardPanel extends LinearLayout {
     private final Runnable ticker=new Runnable(){public void run(){if(!active||destroyed)return;refresh(false);main.postDelayed(this,30000);}};
     CardPanel(Context context,Redeemer redeemer){
         super(context);this.redeemer=redeemer;vault=new Vault(context,"private_cards_v1");
-        setOrientation(VERTICAL);setPadding(dp(16),dp(14),dp(16),dp(12));setBackground(bg(0xfff2f3f4,20));
+        setOrientation(VERTICAL);setPadding(dp(16),dp(14),dp(16),dp(12));setBackground(bg(Color.WHITE,22));setElevation(dp(2));
         LinearLayout head=new LinearLayout(context);head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=text("我的卡密",14,0xff3f444a);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title=text("我的卡密",14,0xff262626);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         refresh=button("刷新");head.addView(refresh,new LinearLayout.LayoutParams(dp(68),dp(48)));addView(head);
         summary=text("最多 5 张 · 前台每 30 秒校验",11,0xff858b92);addView(summary);
         rows=new LinearLayout(context);rows.setOrientation(VERTICAL);addView(rows,new LinearLayout.LayoutParams(-1,-2));
@@ -49,7 +49,7 @@ final class CardPanel extends LinearLayout {
     private int dp(int n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable b=new GradientDrawable();b.setColor(c);b.setCornerRadius(dp(r));return b;}
     private TextView text(String s,int size,int c){TextView t=new TextView(getContext());t.setText(s);t.setTextSize(size);t.setTextColor(c);return t;}
-    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(0xff626a72);b.setBackgroundColor(Color.TRANSPARENT);b.setPadding(dp(4),0,dp(4),0);return b;}
+    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(0xffff6900);b.setBackgroundColor(Color.TRANSPARENT);b.setPadding(dp(4),0,dp(4),0);return b;}
     private void save(){try{JSONArray a=new JSONArray();for(String key:entries.keySet())if(entries.get(key)!=CardStatus.USED)a.put(key);vault.saveObject(new JSONObject().put("cards",a));}catch(Exception e){summary.setText("卡密仅暂存在当前页面，保存失败。");}}
     private void render(){
         if(destroyed)return;rows.removeAllViews();
@@ -60,7 +60,7 @@ final class CardPanel extends LinearLayout {
             TextView code=text(key,15,0xff3f444a);code.setTextIsSelectable(true);content.addView(code);
             content.addView(text(labels.containsKey(key)?labels.get(key):"待校验",11,state==CardStatus.USED?0xff777e85:state==CardStatus.AVAILABLE?0xff626a72:0xff858b92));
             row.addView(content,new LinearLayout.LayoutParams(0,-2,1));
-            Button use=button(state==CardStatus.USED?"已使用":"兑换");use.setEnabled(state==CardStatus.AVAILABLE);use.setBackground(bg(0xffe7e9eb,18));use.setMinHeight(0);use.setMinimumHeight(0);
+            Button use=button(state==CardStatus.USED?"已使用":"兑换");use.setEnabled(state==CardStatus.AVAILABLE);use.setTextColor(0xffff6900);use.setBackground(bg(0xfffff1e8,18));use.setMinHeight(0);use.setMinimumHeight(0);
             FrameLayout touch=new FrameLayout(getContext());FrameLayout.LayoutParams chip=new FrameLayout.LayoutParams(dp(62),dp(34),Gravity.CENTER);touch.addView(use,chip);
             touch.setOnClickListener(v->{if(entries.containsKey(key)&&entries.get(key)==CardStatus.AVAILABLE)redeemer.open(key);});use.setOnClickListener(v->redeemer.open(key));
             row.addView(touch,new LinearLayout.LayoutParams(dp(70),dp(48)));
