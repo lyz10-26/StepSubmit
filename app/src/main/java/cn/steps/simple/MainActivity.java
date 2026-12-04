@@ -171,8 +171,10 @@ public class MainActivity extends Activity {
         clear.setOnClickListener(v->{submitIndicator.pause();submitIndicator.setVisibility(View.GONE);vault.clear();remember.setChecked(false);account.setText("");password.setText("");resultTitle.setText("已清除");result.setText("本机保存的账号密码已删除。");});
         quotePanel=new QuotePanel(this);add(root,quotePanel,20);
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
-        TextView developer=text("开发人员：π",12,muted,false);
-        developer.setGravity(Gravity.CENTER); add(root,developer,24);
+        LinearLayout updateCard=column(); updateCard.setBackground(bg(Color.WHITE,20)); updateCard.setPadding(dp(16),dp(14),dp(16),dp(14)); add(root,updateCard,24);
+        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); add(updateCard,updateStatus,0);
+        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(14); updateButton.setTextColor(Color.WHITE); updateButton.setBackground(bg(blue,24)); updateButton.setMinHeight(dp(48)); add(updateCard,updateButton,10); updateButton.setOnClickListener(v->checkForUpdates());
+        TextView developer=text("开发者 · @π",12,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,16);
         lastSuccessfulSteps=getPreferences(MODE_PRIVATE).getInt("last_successful_steps",0);
         int savedSteps=getPreferences(MODE_PRIVATE).getInt("steps",15570);
         configureStepSlider(Math.max(lastSuccessfulSteps,savedSteps));
@@ -353,7 +355,7 @@ public class MainActivity extends Activity {
             }catch(SocketTimeoutException e){title="请求超时";detail="提交结果暂不确定，请先检查微信运动，再决定是否重试。";}
             catch(javax.net.ssl.SSLException e){title="安全连接失败";detail="请检查网络、系统时间和服务证书后重试。";}
             catch(Exception e){title="连接或响应异常";detail=redact(e.getMessage()==null?"请检查网络后重试。":e.getMessage(),user,pass)+"\n请先确认微信运动是否已更新。";}
-            final String t=title,d=detail; final int outcome=feedback; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
+            final String t=title,d=detail; final int outcome=feedback; final boolean accepted=feedback==SubmitIndicator.ACCEPTED; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);if(accepted){lastSuccessfulSteps=n;getPreferences(MODE_PRIVATE).edit().putInt("last_successful_steps",n).apply();configureStepSlider(n);}checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
         });
     }
     private void checkMembership(boolean force) {
