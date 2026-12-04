@@ -29,16 +29,44 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build APK
+      - name: Prepare release signing key
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_CERT_SHA256: ${{ secrets.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD EXPECTED_CERT_SHA256; do
+            if [ -z "${!name}" ]; then echo "Missing required GitHub Actions secret: $name"; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/stepsubmit-release.jks"
+          ACTUAL_CERT_SHA256=$(keytool -list -v -keystore "$RUNNER_TEMP/stepsubmit-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ': ' | tr '[:upper:]' '[:lower:]')
+          EXPECTED=$(echo "$EXPECTED_CERT_SHA256" | tr -d ': ' | tr '[:upper:]' '[:lower:]')
+          if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED" ]; then echo 'Signing certificate fingerprint mismatch'; exit 1; fi
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/stepsubmit-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build debug APK
+        if: "!startsWith(github.ref, 'refs/tags/')"
         run: gradle --no-daemon :app:assembleDebug
 
-      - name: Upload build artifact
+      - name: Upload debug artifact
+        if: "!startsWith(github.ref, 'refs/tags/')"
         uses: actions/upload-artifact@v4
         with:
-          name: StepSubmit-${{ github.ref_name }}
+          name: StepSubmit-debug-${{ github.sha }}
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Build signed release APK
+        if: startsWith(github.ref, 'refs/tags/')
+        run: gradle --no-daemon :app:assembleRelease
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
@@ -46,4 +74,4 @@ jobs:
         with:
           name: StepSubmit ${{ github.ref_name }}
           generate_release_notes: true
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/release/app-release.apk
