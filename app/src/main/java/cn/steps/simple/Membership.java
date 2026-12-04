@@ -1,13 +1,13 @@
 package cn.steps.simple;
 
 import org.json.JSONObject;
-import java.net.URLEncoder;
+import org.json.JSONArray;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.regex.*;
 
-/** Mirrors the public webpage's getExpireDate/check_qq contract. */
+/** Parses the membership expiry formats returned by the service. */
 public final class Membership {
     public static final String ENDPOINT="https://zepp.net.cn/ajax.php?act=check_qq";
     public final int code;
@@ -16,24 +16,50 @@ public final class Membership {
     private Membership(int c,long e,String d){code=c;expiry=e;date=d;}
     public static String form(String account)throws Exception {
         if(account.trim().isEmpty())throw new IllegalArgumentException("请输入账号");
-        return "qq="+URLEncoder.encode(account.trim(),"UTF-8");
+        return "qq="+java.net.URLEncoder.encode(account.trim(),"UTF-8");
     }
     public static Membership parse(JSONObject body) {
         String raw=body.optString("code","");
         int c="0".equals(raw)?0:"2".equals(raw)?2:"3".equals(raw)?3:-1;
-        String date="";long time=-1;
-        if(c==0){
-            Matcher m=Pattern.compile("会员未到期[:：]\\s*(\\d{4}-\\d{1,2}-\\d{1,2} \\d{1,2}:\\d{2}(?::\\d{2})?)(?![\\d:])").matcher(StepProtocol.message(body));
-            if(m.find()){
-                date=m.group(1);
-                String pattern=date.split(":").length==3?"yyyy-M-d H:mm:ss":"yyyy-M-d H:mm";
-                SimpleDateFormat f=new SimpleDateFormat(pattern,Locale.CHINA);
-                f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));f.setLenient(false);
-                ParsePosition pos=new ParsePosition(0);Date d=f.parse(date,pos);
-                if(d!=null && pos.getIndex()==date.length())time=d.getTime();else date="";
+        long time=findExpiry(body);
+        String date="";
+        if(time<0) {
+            String source=StepProtocol.message(body)+" "+body.toString();
+            Matcher matcher=Pattern.compile("(?<!\\d)(20\\d{2})[-/.年](\\d{1,2})[-/.月](\\d{1,2})日?(?:[ T]+(\\d{1,2}):(\\d{1,2})(?::(\\d{1,2}))?)?").matcher(source);
+            while(matcher.find()) {
+                String[] formats=matcher.group(4)==null?new String[]{"yyyy-M-d"}:new String[]{"yyyy-M-d H:mm:ss","yyyy-M-d H:mm"};
+                String candidate=matcher.group(1)+"-"+matcher.group(2)+"-"+matcher.group(3)+(matcher.group(4)==null?"":" "+matcher.group(4)+":"+matcher.group(5)+(matcher.group(6)==null?"":":"+matcher.group(6)));
+                for(String format:formats) {
+                    SimpleDateFormat f=new SimpleDateFormat(format,Locale.CHINA);
+                    f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));f.setLenient(false);
+                    ParsePosition pos=new ParsePosition(0);Date parsed=f.parse(candidate,pos);
+                    if(parsed!=null&&pos.getIndex()==candidate.length()){time=parsed.getTime();date=new SimpleDateFormat(format,Locale.CHINA).format(parsed);break;}
+                }
+                if(time>=0)break;
             }
-        }
+        } else date=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA).format(new Date(time));
+        // A concrete expiry timestamp is stronger evidence than a missing or changed status code.
+        if(time>=0 && c!=2)c=0;
         return new Membership(c,time,date);
+    }
+    private static long findExpiry(JSONObject object) {
+        Iterator<String> keys=object.keys();
+        while(keys.hasNext()) {
+            String key=keys.next();Object value=object.opt(key);
+            if(key.matches("(?i).*(expire|expiry|end.?time|vip.?time|到期|有效期).*")) {
+                long parsed=timestamp(value);
+                if(parsed>0)return parsed;
+            }
+            if(value instanceof JSONObject){long nested=findExpiry((JSONObject)value);if(nested>0)return nested;}
+            else if(value instanceof JSONArray){JSONArray array=(JSONArray)value;for(int i=0;i<array.length();i++){Object item=array.opt(i);if(item instanceof JSONObject){long nested=findExpiry((JSONObject)item);if(nested>0)return nested;}}}
+        }
+        return -1;
+    }
+    private static long timestamp(Object value) {
+        if(value==null||value==JSONObject.NULL)return -1;
+        String s=String.valueOf(value).trim();
+        if(!s.matches("\\d{10}|\\d{13}"))return -1;
+        try{long n=Long.parseLong(s);return s.length()==10?n*1000L:n;}catch(Exception ignored){return -1;}
     }
     public boolean expired(long now){return code==3||(code==0&&expiry>=0&&now>=expiry);}
     public boolean soon(long now){return code==0&&expiry>now&&expiry-now<=3*86400000L;}
@@ -47,7 +73,7 @@ public final class Membership {
     public String detail(long now){
         if(code==2)return "网站返回账号封禁状态，请联系服务方核实。";
         if(code==3)return "网站返回会员已过期；未提供具体到期时间。请通过原网站正规续期。";
-        if(code!=0||expiry<0)return "网站未返回可识别的到期时间，请稍后重试或到原网站核实。";
+        if(code!=0||expiry<0)return "网站返回状态："+code+"。未找到可识别的到期时间，请稍后重试或到原网站核实。";
         String result="到期时间："+date+"（北京时间）";
         if(expired(now))return result+"\n当前已过期，请通过原网站正规续期。";
         long minutes=Math.max(1,(expiry-now+59999)/60000);
