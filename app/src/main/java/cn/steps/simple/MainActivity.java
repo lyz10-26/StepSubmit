@@ -222,7 +222,17 @@ public class MainActivity extends Activity {
         String digits=value.replaceAll("[^0-9].*$","");
         try{return Integer.parseInt(digits);}catch(Exception e){return 0;}
     }
-    private void setUpdateButtonLabel(String title) {\n        String label=title+"\\n当前版本 v"+getVersionName();\n        android.text.SpannableString styled=new android.text.SpannableString(label);\n        styled.setSpan(new android.text.style.RelativeSizeSpan(0.78f),title.length()+1,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);\n        styled.setSpan(new android.text.style.ForegroundColorSpan(muted),title.length()+1,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);\n        updateButton.setText(styled); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));\n    }\n    private void checkForUpdates() {
+    private void setUpdateButtonLabel(String title) {
+        String label = title + "\n当前版本 v" + getVersionName();
+        android.text.SpannableString styled = new android.text.SpannableString(label);
+        int versionStart = title.length() + 1;
+        styled.setSpan(new android.text.style.RelativeSizeSpan(0.78f), versionStart, label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        styled.setSpan(new android.text.style.ForegroundColorSpan(muted), versionStart, label.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        updateButton.setText(styled);
+        updateButton.setTextSize(13);
+        updateButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    }
+    private void checkForUpdates() {
         if(busy||updateButton==null)return;
         updateButton.setEnabled(false);updateButton.setText("正在检查…");updateStatus.setText("正在查询最新正式版");
         worker.execute(()->{
