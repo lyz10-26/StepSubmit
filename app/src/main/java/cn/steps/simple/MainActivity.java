@@ -1,6 +1,8 @@
 package cn.steps.simple;
 
 import android.app.*;
+import android.animation.ValueAnimator;
+import android.view.animation.DecelerateInterpolator;
 import android.os.*;
 import android.content.*;
 import android.net.Uri;
@@ -27,6 +29,8 @@ public class MainActivity extends Activity {
     private final int blue = Color.rgb(100,108,116), ink = Color.rgb(55,60,66), muted = Color.rgb(126,133,140), surface = Color.rgb(245,246,247);
     private EditText account, password, steps;
     private TextView stepsValue, updateStatus;
+    private ValueAnimator stepValueAnimator;
+    private int displayedSteps = 15570;
     private SeekBar stepSlider;
     private Button updateButton;
     private int minimumSteps = 1, lastSuccessfulSteps = 0, lastSubmittedSteps = 0;
@@ -90,9 +94,12 @@ public class MainActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         setContentView(scroll);
-        add(root,text("步数助手",14,blue,true),0);
-        add(root,text("轻松同步每一步",28,ink,false),16);
-        add(root,text("设置目标步数，点击即可提交",14,muted,false),6);
+        TextView appTitle=text("步数助手",14,blue,true); appTitle.setGravity(Gravity.CENTER);
+        add(root,appTitle,0);
+        TextView heroTitle=text("轻松同步每一步",28,ink,false); heroTitle.setGravity(Gravity.CENTER);
+        add(root,heroTitle,16);
+        TextView heroSubtitle=text("设置目标步数，点击即可提交",14,muted,false); heroSubtitle.setGravity(Gravity.CENTER);
+        add(root,heroSubtitle,6);
         LinearLayout card = column(); card.setBackground(bg(Color.WHITE,20)); card.setPadding(dp(18),dp(14),dp(18),dp(18)); add(root,card,12);
         label(card,"Zepp 账号"); account = input("邮箱 / 手机号",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS); add(card,account,8);
         label(card,"密码");
@@ -111,11 +118,11 @@ public class MainActivity extends Activity {
         eye.setOnClickListener(v->setPasswordVisible(!passwordVisible)); add(card,passrow,8);
         label(card,"目标步数");
         steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
-        stepsValue = text("15,570 步",30,blue,true); add(card,stepsValue,8);
-        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(88)); stepSlider.setPadding(dp(8),dp(28),dp(8),dp(28)); stepSlider.setScaleY(2.1f); stepSlider.setThumbOffset(dp(18)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
+        stepsValue = text("15,570 步",30,blue,true); stepsValue.setGravity(Gravity.CENTER); add(card,stepsValue,8);
+        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(176)); stepSlider.setPadding(dp(8),dp(52),dp(8),dp(52)); stepSlider.setScaleY(4.2f); stepSlider.setThumbOffset(dp(18)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
         TextView rangeHint=text("最低步数跟随上次提交记录，不可调低",12,muted,false); add(card,rangeHint,0);
         stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.max(minimumSteps,Math.min(98800,minimumSteps+progress));steps.setText(Integer.toString(value));stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.max(minimumSteps,Math.min(98800,minimumSteps+progress));steps.setText(Integer.toString(value));if(fromUser)animateStepValue(value);else{displayedSteps=value;stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));}rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
             public void onStartTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}
             public void onStopTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
         });
@@ -162,9 +169,9 @@ public class MainActivity extends Activity {
         clear.setOnClickListener(v->{submitIndicator.pause();submitIndicator.setVisibility(View.GONE);vault.clear();remember.setChecked(false);account.setText("");password.setText("");resultTitle.setText("已清除");result.setText("本机保存的账号密码已删除。");});
         quotePanel=new QuotePanel(this);add(root,quotePanel,20);
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
-        LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER_VERTICAL); updateCard.setPadding(dp(12),dp(10),dp(12),dp(10)); add(root,updateCard,18);
-        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER_VERTICAL|Gravity.START); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(0,dp(40),1));
-        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(40)); updateButton.setMinimumHeight(dp(40)); updateButton.setPadding(dp(18),0,dp(18),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(215,218,221)),bg(Color.rgb(235,237,239),20),bg(Color.WHITE,20))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(124),dp(40)); updateParams.gravity=Gravity.CENTER_VERTICAL; updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
+        LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER_HORIZONTAL); updateCard.setPadding(dp(12),dp(8),dp(12),dp(8)); add(root,updateCard,18);
+        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(-1,dp(28)));
+        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(12); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(0)); updateButton.setMinimumHeight(dp(0)); updateButton.setPadding(dp(12),0,dp(12),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(220,222,224)),bg(Color.rgb(239,240,241),18),bg(Color.WHITE,18))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(108),dp(32)); updateParams.gravity=Gravity.CENTER_HORIZONTAL; updateParams.topMargin=dp(6); updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
         TextView developer=text("开发者 · @π",12,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,16);
         android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         lastSuccessfulSteps=prefs.getInt("last_successful_steps",0);
@@ -177,10 +184,24 @@ public class MainActivity extends Activity {
         catch(Exception e){vault.clear();result.setText("保存的信息无法解密，请重新输入。");}
     }
 
+    private void animateStepValue(int target) {
+        if(stepValueAnimator!=null)stepValueAnimator.cancel();
+        int start=displayedSteps;
+        stepValueAnimator=ValueAnimator.ofInt(start,target);
+        stepValueAnimator.setDuration(140);
+        stepValueAnimator.setInterpolator(new DecelerateInterpolator());
+        stepValueAnimator.addUpdateListener(a->{
+            displayedSteps=(Integer)a.getAnimatedValue();
+            stepsValue.setText(String.format(Locale.CHINA,"%,d 步",displayedSteps));
+        });
+        stepValueAnimator.start();
+    }
+
     private void configureStepSlider(int selected) {
         minimumSteps=Math.max(1,Math.min(98800,Math.max(lastSuccessfulSteps,lastSubmittedSteps)));
         int value=Math.max(minimumSteps,Math.min(98800,selected));
         steps.setText(Integer.toString(value));
+        displayedSteps=value; stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
         stepSlider.setMax(98800-minimumSteps);
         stepSlider.setProgress(Math.max(0,Math.min(stepSlider.getMax(),value-minimumSteps)));
         stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
