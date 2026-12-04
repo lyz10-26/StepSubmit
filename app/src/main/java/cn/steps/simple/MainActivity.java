@@ -3,6 +3,9 @@ package cn.steps.simple;
 import android.app.*;
 import android.os.*;
 import android.content.*;
+import android.net.Uri;
+import android.app.DownloadManager;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -12,14 +15,24 @@ import android.view.*;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import java.net.SocketTimeoutException;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private final int blue = Color.rgb(11,87,208), ink = Color.rgb(31,31,31), muted = Color.rgb(95,99,104);
+    private final int blue = Color.rgb(16,163,127), ink = Color.rgb(32,33,35), muted = Color.rgb(107,114,128), surface = Color.rgb(247,247,248);
     private EditText account, password, steps;
+    private TextView stepsValue, updateStatus;
+    private SeekBar stepSlider;
+    private Button updateButton;
+    private int minimumSteps = 0, lastSuccessfulSteps = 0;
+    private long updateDownloadId = -1;
+    private Uri pendingUpdateUri;
     private ImageButton eye;
     private Button redeem;
     private boolean passwordVisible=false;
@@ -65,13 +78,16 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE,WindowManager.LayoutParams.FLAG_SECURE);
-        getWindow().setStatusBarColor(Color.rgb(255,255,255));
-        getWindow().setNavigationBarColor(Color.rgb(255,255,255));
+        getWindow().setStatusBarColor(surface);
+        getWindow().setNavigationBarColor(surface);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
         vault = new Vault(this);
+        updateDownloadId=getPreferences(MODE_PRIVATE).getLong("update_download_id",-1);
+        IntentFilter downloadFilter=new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+        if(Build.VERSION.SDK_INT>=33)registerReceiver(downloadReceiver,downloadFilter,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(downloadReceiver,downloadFilter);
         ScrollView scroll = new ScrollView(this); scroll.setFillViewport(true);
-        scroll.setBackgroundColor(Color.rgb(255,255,255));
-        LinearLayout root = column(); root.setPadding(dp(24),dp(24),dp(24),dp(20)); scroll.addView(root);
+        scroll.setBackgroundColor(surface);
+        LinearLayout root = column(); root.setPadding(dp(24),dp(24),dp(24),dp(20)); root.setBackgroundColor(surface); scroll.addView(root);
         scroll.setOnApplyWindowInsetsListener((v,insets)-> {
             v.setPadding(insets.getSystemWindowInsetLeft(),insets.getSystemWindowInsetTop(),insets.getSystemWindowInsetRight(),insets.getSystemWindowInsetBottom());
             return insets.consumeSystemWindowInsets();
@@ -96,8 +112,16 @@ public class MainActivity extends Activity {
         FrameLayout.LayoutParams ep=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END|Gravity.CENTER_VERTICAL);
         ep.rightMargin=dp(4);passrow.addView(eye,ep);
         eye.setOnClickListener(v->setPasswordVisible(!passwordVisible)); add(card,passrow,8);
-        label(card,"目标步数"); steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setTextSize(34); steps.setTypeface(Typeface.DEFAULT,Typeface.BOLD); steps.setTextColor(blue);
-        steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); add(card,steps,8);
+        label(card,"目标步数");
+        steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
+        stepsValue = text("15,570 步",30,blue,true); add(card,stepsValue,8);
+        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); add(card,stepSlider,2);
+        TextView rangeHint=text("可调范围：1–98,800 步",12,muted,false); add(card,rangeHint,0);
+        stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=minimumSteps+progress;steps.setText(Integer.toString(value));stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
+            public void onStartTrackingTouch(SeekBar bar){}
+            public void onStopTrackingTouch(SeekBar bar){}
+        });
         remember = new CheckBox(this); remember.setText("加密记住账号和密码");remember.setTextSize(13);remember.setTextColor(muted);add(card,remember,14);
         remember.setOnCheckedChangeListener((v,checked)->{if(!checked)vault.clear();});
         submit = new Button(this);submit.setText("立即提交");submit.setTextSize(16);submit.setTextColor(Color.WHITE);submit.setAllCaps(false);submit.setBackground(bg(blue,28));submit.setMinHeight(dp(56));add(card,submit,12);submit.setOnClickListener(v->startSubmit());
@@ -149,10 +173,105 @@ public class MainActivity extends Activity {
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
         TextView developer=text("开发人员：π",12,muted,false);
         developer.setGravity(Gravity.CENTER); add(root,developer,24);
-        steps.setText(Integer.toString(getPreferences(MODE_PRIVATE).getInt("steps",15570)));
+        lastSuccessfulSteps=getPreferences(MODE_PRIVATE).getInt("last_successful_steps",0);
+        int savedSteps=getPreferences(MODE_PRIVATE).getInt("steps",15570);
+        configureStepSlider(Math.max(lastSuccessfulSteps,savedSteps));
         try { JSONObject saved=vault.load();if(saved!=null){account.setText(saved.optString("account"));password.setText(saved.optString("password"));remember.setChecked(true);} }
         catch(Exception e){vault.clear();result.setText("保存的信息无法解密，请重新输入。");}
     }
+
+    private void configureStepSlider(int selected) {
+        minimumSteps=Math.max(0,Math.min(98800,lastSuccessfulSteps));
+        int value=Math.max(minimumSteps,Math.min(98800,selected));
+        steps.setText(Integer.toString(value));
+        stepSlider.setMax(98800-minimumSteps);
+        stepSlider.setProgress(value-minimumSteps);
+        stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
+    }
+    private String getVersionName() {
+        try { return getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
+        catch(Exception e) { return "未知"; }
+    }
+    private int compareVersions(String a,String b) {
+        String[] x=a.replaceFirst("^[vV]","").split("\\."), y=b.replaceFirst("^[vV]","").split("\\.");
+        for(int i=0;i<Math.max(x.length,y.length);i++){
+            int p=i<x.length?parseVersionPart(x[i]):0, q=i<y.length?parseVersionPart(y[i]):0;
+            if(p!=q)return Integer.compare(p,q);
+        }
+        return 0;
+    }
+    private int parseVersionPart(String value) {
+        String digits=value.replaceAll("[^0-9].*$","");
+        try{return Integer.parseInt(digits);}catch(Exception e){return 0;}
+    }
+    private void checkForUpdates() {
+        if(busy||updateButton==null)return;
+        updateButton.setEnabled(false);updateButton.setText("正在检查…");updateStatus.setText("正在查询 GitHub 最新正式版");
+        worker.execute(()->{
+            String tag=null,apk=null,error=null;
+            HttpURLConnection connection=null;
+            try{
+                connection=(HttpURLConnection)new URL("https://api.github.com/repos/lyz10-26/StepSubmit/releases/latest").openConnection();
+                connection.setConnectTimeout(12000);connection.setReadTimeout(15000);
+                connection.setRequestProperty("Accept","application/vnd.github+json");connection.setRequestProperty("User-Agent","StepSubmit-Android");
+                int code=connection.getResponseCode();if(code<200||code>=300)throw new java.io.IOException("GitHub 返回 HTTP "+code);
+                ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=connection.getInputStream()){byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1){if(out.size()+n>262144)throw new java.io.IOException("更新信息过大");out.write(buf,0,n);}}
+                JSONObject release=new JSONObject(out.toString("UTF-8"));tag=release.optString("tag_name","");
+                org.json.JSONArray assets=release.optJSONArray("assets");
+                if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject asset=assets.optJSONObject(i);if(asset!=null&&asset.optString("name","").toLowerCase(Locale.ROOT).endsWith(".apk")){apk=asset.optString("browser_download_url","");break;}}
+                if(tag.isEmpty()||apk.isEmpty())throw new java.io.IOException("最新 Release 未找到 APK 安装包");
+            }catch(Exception e){error="检查更新失败："+(e.getMessage()==null?"网络异常":e.getMessage());}
+            finally{if(connection!=null)connection.disconnect();}
+            final String latest=tag,download=apk,failure=error;
+            main.post(()->{
+                if(isFinishing()||isDestroyed())return;
+                updateButton.setEnabled(true);updateButton.setText("检查更新");
+                if(failure!=null){updateStatus.setText(failure);return;}
+                String current=getVersionName();
+                if(compareVersions(latest,current)<=0){updateStatus.setText("当前已是最新版本 v"+current);Toast.makeText(this,"当前已是最新版本",Toast.LENGTH_SHORT).show();}
+                else{updateStatus.setText("发现新版本 "+latest);new AlertDialog.Builder(this).setTitle("发现新版本 "+latest).setMessage("是否下载并安装更新？建议在 Wi-Fi 环境下进行。").setNegativeButton("稍后",null).setPositiveButton("下载并安装",(d,w)->downloadUpdate(download,latest)).show();}
+            });
+        });
+    }
+    private void downloadUpdate(String url,String version) {
+        try{
+            DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
+            request.setTitle("步数助手 "+version);request.setDescription("正在下载更新包…");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);request.setAllowedOverRoaming(false);
+            updateDownloadId=manager.enqueue(request);
+            getPreferences(MODE_PRIVATE).edit().putLong("update_download_id",updateDownloadId).apply();
+            updateStatus.setText("已开始下载，完成后将提示安装。");
+            Toast.makeText(this,"已开始下载更新",Toast.LENGTH_SHORT).show();
+        }catch(Exception e){updateStatus.setText("无法启动下载："+e.getMessage());}
+    }
+    private final BroadcastReceiver downloadReceiver=new BroadcastReceiver(){
+        @Override public void onReceive(Context context,Intent intent){
+            long id=intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID,-1);
+            if(id!=updateDownloadId)return;
+            DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            Uri uri=manager.getUriForDownloadedFile(id);
+            if(uri==null){updateStatus.setText("更新包下载失败，请重新检查更新。");return;}
+            installUpdate(uri);
+        }
+    };
+    private void installUpdate(Uri uri) {
+        if(Build.VERSION.SDK_INT>=26&&!getPackageManager().canRequestPackageInstalls()){
+            pendingUpdateUri=uri;
+            new AlertDialog.Builder(this).setTitle("允许安装未知应用").setMessage("请允许步数助手安装本次下载的更新包，然后返回应用继续安装。")
+                .setNegativeButton("取消",null).setPositiveButton("去设置",(d,w)->{
+                    Intent settings=new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName()));
+                    startActivity(settings);
+                }).show();return;
+        }
+        try{
+            Intent install=new Intent(Intent.ACTION_VIEW);install.setDataAndType(uri,"application/vnd.android.package-archive");
+            install.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(install);
+        }catch(Exception e){updateStatus.setText("无法打开安装程序，请从下载通知中手动安装。");}
+    }
+
     private void setPasswordVisible(boolean visible) {
         passwordVisible=visible;
         int start=password.getSelectionStart(),end=password.getSelectionEnd();
@@ -208,7 +327,7 @@ public class MainActivity extends Activity {
         dialog.show();
     }
     private void setBusy(boolean active) {
-        busy=active;submit.setEnabled(!active);submit.setText(active?"正在提交…":"立即提交");account.setEnabled(!active);password.setEnabled(!active);steps.setEnabled(!active);eye.setEnabled(!active);redeem.setEnabled(!active);remember.setEnabled(!active);clear.setEnabled(!active);
+        busy=active;submit.setEnabled(!active);submit.setText(active?"正在提交…":"立即提交");account.setEnabled(!active);password.setEnabled(!active);steps.setEnabled(!active);stepSlider.setEnabled(!active);eye.setEnabled(!active);redeem.setEnabled(!active);remember.setEnabled(!active);clear.setEnabled(!active);
     }
     private String redact(String s,String user,String pass) {
         if(!pass.isEmpty())s=s.replace(pass,"[密码已隐藏]");if(!user.isEmpty())s=s.replace(user,"[账号已隐藏]");return s.length()>1200?s.substring(0,1200):s;
@@ -277,9 +396,9 @@ public class MainActivity extends Activity {
                 .setMessage(membership.detail(now)).setPositiveButton("知道了",null).show();
         }
     }
-    @Override protected void onResume(){super.onResume();main.post(expiryTick);if(submitIndicator!=null)submitIndicator.resume();if(cardPanel!=null)cardPanel.resume();if(quotePanel!=null)quotePanel.resume();main.post(()->checkMembership(false));}
+    @Override protected void onResume(){super.onResume();if(pendingUpdateUri!=null){Uri uri=pendingUpdateUri;pendingUpdateUri=null;if(Build.VERSION.SDK_INT<26||getPackageManager().canRequestPackageInstalls())installUpdate(uri);}main.post(expiryTick);if(submitIndicator!=null)submitIndicator.resume();if(cardPanel!=null)cardPanel.resume();if(quotePanel!=null)quotePanel.resume();main.post(()->checkMembership(false));}
     @Override protected void onPause(){super.onPause();if(quotePanel!=null)quotePanel.pause();if(cardPanel!=null)cardPanel.pause();if(submitIndicator!=null)submitIndicator.pause();main.removeCallbacks(expiryTick);if(password!=null)setPasswordVisible(false);}
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)renderMembership();}
     @Override public void onBackPressed(){if(busy){Toast.makeText(this,"提交中，请等待结果",Toast.LENGTH_SHORT).show();return;}super.onBackPressed();}
-    @Override protected void onDestroy(){super.onDestroy();if(quotePanel!=null)quotePanel.close();if(cardPanel!=null)cardPanel.close();worker.shutdown();main.removeCallbacksAndMessages(null);}
+    @Override protected void onDestroy(){try{unregisterReceiver(downloadReceiver);}catch(Exception ignored){}super.onDestroy();if(quotePanel!=null)quotePanel.close();if(cardPanel!=null)cardPanel.close();worker.shutdown();main.removeCallbacksAndMessages(null);}
 }
