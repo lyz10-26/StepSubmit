@@ -118,8 +118,8 @@ public class MainActivity extends Activity {
         eye.setOnClickListener(v->setPasswordVisible(!passwordVisible)); add(card,passrow,8);
         label(card,"目标步数");
         steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
-        stepsValue = text("15,570 步",30,blue,true); stepsValue.setGravity(Gravity.CENTER); add(card,stepsValue,8);
-        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(176)); stepSlider.setPadding(dp(8),dp(52),dp(8),dp(52)); stepSlider.setScaleY(4.2f); stepSlider.setThumbOffset(dp(18)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
+        stepsValue = text("15,570 步",28,blue,true); stepsValue.setGravity(Gravity.CENTER); add(card,stepsValue,2);
+        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(112)); stepSlider.setPadding(dp(8),dp(30),dp(8),dp(30)); stepSlider.setScaleY(2.2f); stepSlider.setThumbOffset(dp(10)); stepSlider.setSplitTrack(false); GradientDrawable roundThumb=new GradientDrawable(); roundThumb.setShape(GradientDrawable.OVAL); roundThumb.setColor(blue); roundThumb.setSize(dp(20),dp(20)); stepSlider.setThumb(roundThumb); android.graphics.drawable.GradientDrawable trackBg=bg(Color.rgb(229,231,235),8); android.graphics.drawable.GradientDrawable trackFg=bg(blue,8); android.graphics.drawable.ClipDrawable clipped=new android.graphics.drawable.ClipDrawable(trackFg,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL); android.graphics.drawable.LayerDrawable track=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{trackBg,clipped}); track.setId(0,android.R.id.background); track.setId(1,android.R.id.progress); stepSlider.setProgressDrawable(track); add(card,stepSlider,0);
         TextView rangeHint=text("最低步数跟随上次提交记录，不可调低",12,muted,false); add(card,rangeHint,0);
         stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.max(minimumSteps,Math.min(98800,minimumSteps+progress));steps.setText(Integer.toString(value));if(fromUser)animateStepValue(value);else{displayedSteps=value;stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));}rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
@@ -165,13 +165,13 @@ public class MainActivity extends Activity {
         add(status,statusHeader,0);add(status,result,6);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         add(root,text("需提前在 Zepp 中绑定微信运动。目标步数小于当前步数时，可能不会同步。",12,muted,false),18);
-        clear=new Button(this);clear.setText("清除保存的账号");clear.setTextSize(12);clear.setTextColor(muted);clear.setBackgroundColor(Color.TRANSPARENT);add(root,clear,8);
+        clear=new Button(this);clear.setText("清除保存的账号");clear.setTextSize(13);clear.setAllCaps(false);clear.setTextColor(ink);clear.setMinHeight(dp(0));clear.setMinimumHeight(dp(0));clear.setPadding(dp(18),0,dp(18),0);clear.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(218,222,226)),bg(Color.rgb(239,241,243),20),bg(Color.WHITE,20)));add(root,clear,8);
         clear.setOnClickListener(v->{submitIndicator.pause();submitIndicator.setVisibility(View.GONE);vault.clear();remember.setChecked(false);account.setText("");password.setText("");resultTitle.setText("已清除");result.setText("本机保存的账号密码已删除。");});
         quotePanel=new QuotePanel(this);add(root,quotePanel,20);
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
         LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER_HORIZONTAL); updateCard.setPadding(dp(12),dp(8),dp(12),dp(8)); add(root,updateCard,18);
-        updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(-1,dp(28)));
-        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(12); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(0)); updateButton.setMinimumHeight(dp(0)); updateButton.setPadding(dp(12),0,dp(12),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(220,222,224)),bg(Color.rgb(239,240,241),18),bg(Color.WHITE,18))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(108),dp(32)); updateParams.gravity=Gravity.CENTER_HORIZONTAL; updateParams.topMargin=dp(6); updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
+        updateStatus=text("",11,muted,false); updateStatus.setGravity(Gravity.CENTER);
+        updateButton=new Button(this); updateButton.setAllCaps(false); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(0)); updateButton.setMinimumHeight(dp(0)); updateButton.setPadding(dp(14),dp(4),dp(14),dp(4)); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(220,222,224)),bg(Color.rgb(239,240,241),16),bg(Color.WHITE,16))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(148),dp(48)); updateParams.gravity=Gravity.CENTER_HORIZONTAL; updateCard.addView(updateButton,updateParams); setUpdateButtonLabel("检查更新"); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(-1,dp(22))); updateButton.setOnClickListener(v->checkForUpdates());
         TextView developer=text("开发者 · @π",12,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,16);
         android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         lastSuccessfulSteps=prefs.getInt("last_successful_steps",0);
@@ -222,9 +222,9 @@ public class MainActivity extends Activity {
         String digits=value.replaceAll("[^0-9].*$","");
         try{return Integer.parseInt(digits);}catch(Exception e){return 0;}
     }
-    private void checkForUpdates() {
+    private void setUpdateButtonLabel(String title) {\n        String label=title+"\\n当前版本 v"+getVersionName();\n        android.text.SpannableString styled=new android.text.SpannableString(label);\n        styled.setSpan(new android.text.style.RelativeSizeSpan(0.78f),title.length()+1,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);\n        styled.setSpan(new android.text.style.ForegroundColorSpan(muted),title.length()+1,label.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);\n        updateButton.setText(styled); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));\n    }\n    private void checkForUpdates() {
         if(busy||updateButton==null)return;
-        updateButton.setEnabled(false);updateButton.setText("正在检查…");updateStatus.setText("正在查询 GitHub 最新正式版");
+        updateButton.setEnabled(false);updateButton.setText("正在检查…");updateStatus.setText("正在查询最新正式版");
         worker.execute(()->{
             String tag=null,apk=null,error=null;
             HttpURLConnection connection=null;
@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
             final String latest=tag,download=apk,failure=error;
             main.post(()->{
                 if(isFinishing()||isDestroyed())return;
-                updateButton.setEnabled(true);updateButton.setText("检查更新");
+                updateButton.setEnabled(true);setUpdateButtonLabel("检查更新");
                 if(failure!=null){updateStatus.setText(failure);return;}
                 String current=getVersionName();
                 if(compareVersions(latest,current)<=0){updateStatus.setText("当前已是最新版本 v"+current);Toast.makeText(this,"当前已是最新版本",Toast.LENGTH_SHORT).show();}
