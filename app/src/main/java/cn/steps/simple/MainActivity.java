@@ -24,7 +24,7 @@ import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private final int blue = Color.rgb(16,163,127), ink = Color.rgb(13,13,13), muted = Color.rgb(107,114,128), surface = Color.WHITE;
+    private final int blue = Color.rgb(16,163,127), ink = Color.rgb(32,33,35), muted = Color.rgb(107,114,128), surface = Color.rgb(247,247,248);
     private EditText account, password, steps;
     private TextView stepsValue, updateStatus;
     private SeekBar stepSlider;
@@ -59,8 +59,8 @@ public class MainActivity extends Activity {
         GradientDrawable d = new GradientDrawable(); d.setColor(color); d.setCornerRadius(dp(radius)); return d;
     }
     private TextView text(String s, int size, int color, boolean bold) {
-        TextView v = new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color);
-        if (bold) v.setTypeface(Typeface.DEFAULT, Typeface.BOLD); return v;
+        TextView v = new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(color); v.setTypeface(Typeface.create(bold ? "sans-serif-medium" : "sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
+        if (bold) v.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD)); return v;
     }
     private LinearLayout column() { LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); return l; }
     private void add(LinearLayout parent, View v, int top) {
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         label(card,"目标步数");
         steps = input("1–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
         stepsValue = text("15,570 步",30,blue,true); add(card,stepsValue,8);
-        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(42)); stepSlider.setPadding(dp(4),dp(8),dp(4),dp(8)); add(card,stepSlider,2);
+        stepSlider = new SeekBar(this); stepSlider.setMax(98800); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(229,231,235))); stepSlider.setMinHeight(dp(68)); stepSlider.setPadding(dp(6),dp(22),dp(6),dp(22)); stepSlider.setScaleY(1.8f); stepSlider.setThumbOffset(dp(14)); stepSlider.setSplitTrack(false); add(card,stepSlider,4);
         TextView rangeHint=text("可调范围：1–98,800 步",12,muted,false); add(card,rangeHint,0);
         stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.min(98800,minimumSteps+progress*100);steps.setText(Integer.toString(value));stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));rangeHint.setText("最低 " + String.format(Locale.CHINA,"%,d",minimumSteps) + " 步 · 最高 98,800 步");}
@@ -172,7 +172,7 @@ public class MainActivity extends Activity {
         View space = new View(this); root.addView(space,new LinearLayout.LayoutParams(1,0,1));
         LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER); updateCard.setPadding(dp(12),dp(10),dp(12),dp(10)); add(root,updateCard,18);
         updateStatus=text("当前版本 v"+getVersionName(),12,muted,false); updateStatus.setGravity(Gravity.CENTER); add(updateCard,updateStatus,0);
-        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(13); updateButton.setTextColor(ink); updateButton.setBackground(bg(Color.rgb(243,244,246),20)); updateButton.setMinHeight(dp(38)); updateButton.setMinimumHeight(dp(38)); updateButton.setPadding(dp(20),0,dp(20),0); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(-2,dp(40)); updateParams.gravity=Gravity.CENTER; updateParams.topMargin=dp(8); updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
+        updateButton=new Button(this); updateButton.setText("检查更新"); updateButton.setAllCaps(false); updateButton.setTextSize(13); updateButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL)); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(40)); updateButton.setMinimumHeight(dp(40)); updateButton.setPadding(dp(18),0,dp(18),0); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(220,222,225)),bg(Color.rgb(238,239,241),20),bg(Color.WHITE,20))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(124),dp(40)); updateParams.gravity=Gravity.CENTER; updateParams.topMargin=dp(8); updateCard.addView(updateButton,updateParams); updateButton.setOnClickListener(v->checkForUpdates());
         TextView developer=text("开发者 · @π",12,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,16);
         lastSuccessfulSteps=getPreferences(MODE_PRIVATE).getInt("last_successful_steps",0);
         int savedSteps=getPreferences(MODE_PRIVATE).getInt("steps",15570);
