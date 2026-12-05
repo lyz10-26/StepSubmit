@@ -25,10 +25,9 @@ public final class StepProtocol {
             + "&steps=" + steps + "&motic=0";
     }
     public static boolean accepted(JSONObject body) {
-        // The site uses 203 / not_bind_wechat as a non-blocking binding reminder.
-        // Per the requested behavior, do not stop submission on this reminder.
-        String code = body.optString("code", "");
-        return "200".equals(code) || "203".equals(code);
+        // Only an explicit success response confirms that the step request was accepted.
+        // 203 / not_bind_wechat is a gate, not a successful submission.
+        return "200".equals(body.optString("code", ""));
     }
     public static String message(JSONObject body) {
         String s = body.optString("msg", "");
