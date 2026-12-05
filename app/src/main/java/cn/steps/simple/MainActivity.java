@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
         stepHeading.setGravity(Gravity.CENTER_VERTICAL);
         TextView stepHeadingText = text("👟  目标步数", 17, ink, true);
         stepHeading.addView(stepHeadingText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView currentStepChip = text("今日目标", 11, blue, true);
+        TextView currentStepChip = text("当前提交步数", 11, blue, true);
         currentStepChip.setBackground(bg(Color.rgb(255,241,232), 16));
         currentStepChip.setPadding(dp(10), dp(5), dp(10), dp(5));
         stepHeading.addView(currentStepChip);
