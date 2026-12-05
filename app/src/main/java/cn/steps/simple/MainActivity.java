@@ -563,9 +563,9 @@ public class MainActivity extends Activity {
                 title=ok?"服务已接受请求":"提交未成功";
                 detail=redact(StepProtocol.message(body),user,pass)+"\n返回码："+body.optString("code","未知");
                 if(ok)detail+="\n请打开微信运动确认实际同步结果。";
-            }catch(SocketTimeoutException e){title="请求超时";detail="提交结果暂不确定，请先检查微信运动，再决定是否重试。";}
+            }catch(SocketTimeoutException e){title="请求超时";detail="服务端响应超时，暂时无法确认处理结果。请勿连续点击，稍后刷新状态再判断。";}
             catch(javax.net.ssl.SSLException e){title="安全连接失败";detail="请检查网络、系统时间和服务证书后重试。";}
-            catch(Exception e){title="连接或响应异常";detail=redact(e.getMessage()==null?"请检查网络后重试。":e.getMessage(),user,pass)+"\n请先确认微信运动是否已更新。";}
+            catch(Exception e){title="连接或响应异常";detail=redact(e.getMessage()==null?"未收到可识别的服务端响应，请检查网络后重试。":e.getMessage(),user,pass);}
             final String t=title,d=detail; final int outcome=feedback; final boolean accepted=feedback==SubmitIndicator.ACCEPTED; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);if(accepted){getPreferences(MODE_PRIVATE).edit().putInt("steps",n).apply();}checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
         });
     }
