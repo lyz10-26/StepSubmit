@@ -28,7 +28,7 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private final int blue = Color.rgb(255,121,0), ink = Color.rgb(37,42,49), muted = Color.rgb(138,144,153), surface = Color.rgb(245,246,248);
     private EditText account, password, steps;
-    private TextView stepsValue, updateStatus;
+    private TextView stepsValue, updateStatus, lastSubmittedView;
     private ValueAnimator stepValueAnimator;
     private int displayedSteps = 15570;
     private int lastSubmittedSteps = -1;
@@ -160,7 +160,14 @@ public class MainActivity extends Activity {
         stepHeading.setGravity(Gravity.CENTER_VERTICAL);
         TextView stepHeadingText = text("👟  目标步数", 17, ink, true);
         stepHeading.addView(stepHeadingText, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView currentStepChip = text("当前提交步数", 11, blue, true);
+        lastSubmittedView = text("", 11, blue, true);
+        lastSubmittedView.setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+        lastSubmittedView.setSingleLine(true);
+        lastSubmittedView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        lastSubmittedView.setBackground(bg(Color.rgb(255,241,232), 16));
+        lastSubmittedView.setPadding(dp(10), dp(5), dp(10), dp(5));
+        stepHeading.addView(lastSubmittedView);
+        renderLastSubmittedSteps();
         currentStepChip.setBackground(bg(Color.rgb(255,241,232), 16));
         currentStepChip.setPadding(dp(10), dp(5), dp(10), dp(5));
         stepHeading.addView(currentStepChip);
@@ -365,14 +372,20 @@ public class MainActivity extends Activity {
         int savedSteps=prefs.getInt("steps",15570);
         lastSubmittedSteps=prefs.getInt("last_submitted_steps",-1);
         configureStepSlider(savedSteps);
-        if(lastSubmittedSteps>=0){
-            displayedSteps=lastSubmittedSteps;
-            stepsValue.setText(String.format(Locale.CHINA,"%,d 步",lastSubmittedSteps));
-        } else {
-            stepsValue.setText("暂无成功提交记录");
-        }
+        renderLastSubmittedSteps();
         try { JSONObject saved=vault.load();if(saved!=null){account.setText(saved.optString("account"));password.setText(saved.optString("password"));remember.setChecked(true);} }
         catch(Exception e){vault.clear();result.setText("保存的信息无法解密，请重新输入。");}
+    }
+
+    private void renderLastSubmittedSteps() {
+        if (lastSubmittedView == null) return;
+        if (lastSubmittedSteps < 0) {
+            lastSubmittedView.setText("");
+            lastSubmittedView.setVisibility(View.GONE);
+        } else {
+            lastSubmittedView.setVisibility(View.VISIBLE);
+            lastSubmittedView.setText("上次提交：" + String.format(Locale.CHINA, "%,d", lastSubmittedSteps) + " 步");
+        }
     }
 
     private void animateStepValue(int target) {
@@ -575,7 +588,7 @@ public class MainActivity extends Activity {
             final String t=title,d=detail; final int outcome=feedback; final boolean accepted=feedback==SubmitIndicator.ACCEPTED; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);if(accepted){
                     lastSubmittedSteps=n;
                     getPreferences(MODE_PRIVATE).edit().putInt("steps",n).putInt("last_submitted_steps",n).apply();
-                    animateStepValue(n);
+                    renderLastSubmittedSteps();
                 }checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
         });
     }
