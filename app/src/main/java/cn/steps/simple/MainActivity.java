@@ -167,10 +167,6 @@ public class MainActivity extends Activity {
         lastSubmittedView.setBackground(bg(Color.rgb(255,241,232), 16));
         lastSubmittedView.setPadding(dp(10), dp(5), dp(10), dp(5));
         stepHeading.addView(lastSubmittedView);
-        renderLastSubmittedSteps();
-        currentStepChip.setBackground(bg(Color.rgb(255,241,232), 16));
-        currentStepChip.setPadding(dp(10), dp(5), dp(10), dp(5));
-        stepHeading.addView(currentStepChip);
         add(stepCard, stepHeading, 0);
         steps = input("0–98800", InputType.TYPE_CLASS_NUMBER);
         steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
@@ -407,7 +403,6 @@ public class MainActivity extends Activity {
         displayedSteps=value; stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
         stepSlider.setMax(MAX_STEPS);
         stepSlider.setProgress(value);
-        stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
     }
     private String getVersionName() {
         try { return getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
