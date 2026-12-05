@@ -33,7 +33,6 @@ final class ApiClient {
             c.setRequestProperty("Accept", "application/json, text/javascript, */*; q=0.01");
             c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
             c.setRequestProperty("Accept-Encoding", "identity");
-            c.setRequestProperty("Connection", "close");
             c.setRequestProperty("Origin", "https://zepp.net.cn");
             c.setRequestProperty("Referer", "https://zepp.net.cn/");
             c.setRequestProperty("X-Requested-With", "XMLHttpRequest");
