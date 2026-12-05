@@ -33,13 +33,16 @@ final class CardPanel extends LinearLayout {
         super(context);this.redeemer=redeemer;vault=new Vault(context,"private_cards_v1");
         setOrientation(VERTICAL);setPadding(dp(16),dp(16),dp(16),dp(16));setBackground(bg(Color.WHITE,22));setElevation(dp(1));
         LinearLayout head=new LinearLayout(context);head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=text("▣  我的卡密",16,0xff252a31);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
-        refresh=button("刷新");head.addView(refresh,new LinearLayout.LayoutParams(dp(72),dp(42)));addView(head);
+        TextView icon=text("▤",17,0xffff7900);icon.setGravity(Gravity.CENTER);icon.setBackground(bg(0xfffff1e6,12));
+        LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(34),dp(34));iconParams.rightMargin=dp(10);head.addView(icon,iconParams);
+        TextView title=text("我的卡密",16,0xff252a31);title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.BOLD));head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        refresh=button("刷新");refresh.setTextSize(11);head.addView(refresh,new LinearLayout.LayoutParams(dp(58),dp(34)));addView(head);
         summary=text("最多保存 5 张 · 自动校验卡密状态",12,0xff858b92);summary.setLineSpacing(dp(2),1f);LinearLayout.LayoutParams summaryParams=new LinearLayout.LayoutParams(-1,-2);summaryParams.topMargin=dp(4);summaryParams.bottomMargin=dp(10);addView(summary,summaryParams);
         rows=new LinearLayout(context);rows.setOrientation(VERTICAL);addView(rows,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout actions=new LinearLayout(context);
-        Button add=button("添加已有卡密");actions.addView(add,new LinearLayout.LayoutParams(0,dp(48),1));
-        claim=button("领取网站卡密");actions.addView(claim,new LinearLayout.LayoutParams(0,dp(48),1));addView(actions);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        Button add=button("添加已有卡密");LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(0,dp(40),1);addParams.rightMargin=dp(6);actions.addView(add,addParams);
+        claim=button("领取网站卡密");LinearLayout.LayoutParams claimParams=new LinearLayout.LayoutParams(0,dp(40),1);claimParams.leftMargin=dp(6);actions.addView(claim,claimParams);addView(actions);
         TextView footnote=text("按网站规则领取 · 仅展示你添加或领取的卡密",11,0xff858b92);footnote.setLineSpacing(dp(2),1f);addView(footnote);
         add.setOnClickListener(v->showImport());refresh.setOnClickListener(v->refresh(true));claim.setOnClickListener(v->confirmClaim());
         try{JSONObject data=vault.load();if(data!=null){JSONArray a=data.optJSONArray("cards");if(a!=null)for(int i=0;i<a.length()&&entries.size()<LIMIT;i++){String key=Redemption.normalize(a.optString(i));if(!key.isEmpty()){entries.put(key,CardStatus.UNKNOWN);labels.put(key,"待校验");}}}}
@@ -49,7 +52,7 @@ final class CardPanel extends LinearLayout {
     private int dp(int n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable b=new GradientDrawable();b.setColor(c);b.setCornerRadius(dp(r));return b;}
     private TextView text(String s,int size,int c){TextView t=new TextView(getContext());t.setText(s);t.setTextSize(size);t.setTextColor(c);return t;}
-    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(0xffff7900);b.setBackground(bg(0xfffff1e6,14));b.setPadding(dp(3),0,dp(3),0);b.setMinWidth(dp(0));b.setMinimumWidth(dp(0));b.setMinHeight(dp(0));b.setMinimumHeight(dp(0));return b;}
+    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(0xffff7900);b.setBackground(bg(0xfffff1e6,20));b.setPadding(dp(3),0,dp(3),0);b.setMinWidth(dp(0));b.setMinimumWidth(dp(0));b.setMinHeight(dp(0));b.setMinimumHeight(dp(0));return b;}
     private void save(){try{JSONArray a=new JSONArray();for(String key:entries.keySet())if(entries.get(key)!=CardStatus.USED)a.put(key);vault.saveObject(new JSONObject().put("cards",a));}catch(Exception e){summary.setText("卡密仅暂存在当前页面，保存失败。");}}
     private void render(){
         if(destroyed)return;rows.removeAllViews();
