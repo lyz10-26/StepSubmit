@@ -33,14 +33,19 @@ public final class Membership {
                     SimpleDateFormat f=new SimpleDateFormat(format,Locale.CHINA);
                     f.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));f.setLenient(false);
                     ParsePosition pos=new ParsePosition(0);Date parsed=f.parse(candidate,pos);
-                    if(parsed!=null&&pos.getIndex()==candidate.length()){time=parsed.getTime();date=new SimpleDateFormat(format,Locale.CHINA).format(parsed);break;}
+                    if(parsed!=null&&pos.getIndex()==candidate.length()){time=parsed.getTime();date=formatShanghai(parsed.getTime(),format);break;}
                 }
                 if(time>=0)break;
             }
-        } else date=new SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA).format(new Date(time));
+        } else date=formatShanghai(time,"yyyy-MM-dd HH:mm:ss");
         // A concrete expiry timestamp is stronger evidence than a missing or changed status code.
         if(time>=0 && c!=2)c=0;
         return new Membership(c,time,date);
+    }
+    private static String formatShanghai(long timestamp,String pattern) {
+        SimpleDateFormat formatter=new SimpleDateFormat(pattern,Locale.CHINA);
+        formatter.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));
+        return formatter.format(new Date(timestamp));
     }
     private static long findExpiry(JSONObject object) {
         Iterator<String> keys=object.keys();
