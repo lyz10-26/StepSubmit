@@ -49,7 +49,7 @@ final class CardPanel extends LinearLayout {
     private int dp(int n){return (int)(getResources().getDisplayMetrics().density*n+.5f);}
     private GradientDrawable bg(int c,int r){GradientDrawable b=new GradientDrawable();b.setColor(c);b.setCornerRadius(dp(r));return b;}
     private TextView text(String s,int size,int c){TextView t=new TextView(getContext());t.setText(s);t.setTextSize(size);t.setTextColor(c);return t;}
-    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(12);b.setTextColor(0xffe87520);b.setBackground(bg(0xfffff3eb,14));b.setPadding(dp(8),0,dp(8),0);b.setMinHeight(dp(0));b.setMinimumHeight(dp(0));return b;}
+    private Button button(String s){Button b=new Button(getContext());b.setText(s);b.setAllCaps(false);b.setTextSize(10);b.setTextColor(0xffe87520);b.setBackground(bg(0xfffff3eb,14));b.setPadding(dp(3),0,dp(3),0);b.setMinWidth(dp(0));b.setMinimumWidth(dp(0));b.setMinHeight(dp(0));b.setMinimumHeight(dp(0));return b;}
     private void save(){try{JSONArray a=new JSONArray();for(String key:entries.keySet())if(entries.get(key)!=CardStatus.USED)a.put(key);vault.saveObject(new JSONObject().put("cards",a));}catch(Exception e){summary.setText("卡密仅暂存在当前页面，保存失败。");}}
     private void render(){
         if(destroyed)return;rows.removeAllViews();
