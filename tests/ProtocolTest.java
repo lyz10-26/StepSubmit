@@ -22,6 +22,10 @@ public class ProtocolTest {
         check(data.get("motic").equals("0"));
         check(data.get("force").equals("1"));
         check(data.get("site_secret").equals("Zkd_82sdfKpNqW2309xqwe"));
+        Map<String,String> claim=new HashMap<>();
+        for(String pair:StepProtocol.claimCardForm().split("&")){String[] kv=pair.split("=",2);claim.put(URLDecoder.decode(kv[0],"UTF-8"),URLDecoder.decode(kv[1],"UTF-8"));}
+        check(claim.get("act").equals("km_get"));
+        check(claim.get("site_secret").equals("Zkd_82sdfKpNqW2309xqwe"));
         check(StepProtocol.form("u","p",1).contains("&motic=0&force=1&site_secret="));
         check(StepProtocol.form("u","p",0).contains("&steps=0&motic=0&force=1&site_secret="));check(!data.containsKey("api"));
         check(StepProtocol.accepted(new JSONObject("{\"code\":200}")));
