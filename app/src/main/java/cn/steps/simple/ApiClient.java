@@ -18,7 +18,7 @@ final class ApiClient {
         return post("https://zepp.net.cn/ajax.php", "act=check_km&km="+java.net.URLEncoder.encode(card,"UTF-8"),10000);
     }
     static JSONObject claimCard() throws Exception {
-        return post("https://zepp.net.cn/ajax.php", "act=km_get",10000);
+        return post("https://zepp.net.cn/ajax.php", StepProtocol.claimCardForm(),10000);
     }
     private static JSONObject post(String endpoint,String form)throws Exception {return post(endpoint,form,45000);}
     private static JSONObject post(String endpoint, String form,int timeout) throws Exception {
