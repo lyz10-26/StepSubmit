@@ -168,12 +168,14 @@ public class MainActivity extends Activity {
         lastSubmittedView.setPadding(dp(10), dp(5), dp(10), dp(5));
         stepHeading.addView(lastSubmittedView);
         add(stepCard, stepHeading, 0);
-        steps = input("0–98800", InputType.TYPE_CLASS_NUMBER);
-        steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
-        steps.setVisibility(View.GONE);
+        steps = input("手动输入步数（0–98,800）", InputType.TYPE_CLASS_NUMBER);
+        steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(5)});
+        steps.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        steps.setSelectAllOnFocus(false);
         stepsValue = text("15,570 步", 34, blue, true);
         stepsValue.setGravity(Gravity.CENTER);
         add(stepCard, stepsValue, 2);
+        add(stepCard, steps, 8);
         stepSlider = new SeekBar(this);
         stepSlider.setMax(MAX_STEPS);
         stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
@@ -205,12 +207,46 @@ public class MainActivity extends Activity {
         stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
                 int value = Math.max(0, Math.min(MAX_STEPS, progress));
-                steps.setText(Integer.toString(value));
+                String valueText = Integer.toString(value);
+                if (!valueText.contentEquals(steps.getText())) steps.setText(valueText);
+                steps.setError(null);
                 if (fromUser) animateStepValue(value);
                 else { displayedSteps = value; stepsValue.setText(String.format(Locale.CHINA, "%,d 步", value)); }
             }
             public void onStartTrackingTouch(SeekBar bar) { bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
             public void onStopTrackingTouch(SeekBar bar) { bar.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); }
+        });
+        steps.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            public void afterTextChanged(Editable value) {
+                String raw = value.toString().trim();
+                if (raw.isEmpty()) { steps.setError(null); return; }
+                try {
+                    int number = Integer.parseInt(raw);
+                    if (number > MAX_STEPS) { steps.setError("最多输入 98,800 步"); return; }
+                    steps.setError(null);
+                    if (stepSlider.getProgress() != number) stepSlider.setProgress(number);
+                    if (stepValueAnimator != null) stepValueAnimator.cancel();
+                    displayedSteps = number;
+                    stepsValue.setText(String.format(Locale.CHINA, "%,d 步", number));
+                } catch (NumberFormatException e) {
+                    steps.setError("请输入有效步数");
+                }
+            }
+        });
+        steps.setOnFocusChangeListener((view, focused) -> {
+            if (!focused) {
+                String raw = steps.getText().toString().trim();
+                try {
+                    int number = Integer.parseInt(raw);
+                    if (number < 0 || number > MAX_STEPS) throw new NumberFormatException();
+                    configureStepSlider(number);
+                } catch (NumberFormatException e) {
+                    steps.setError(null);
+                    configureStepSlider(stepSlider.getProgress());
+                }
+            }
         });
         remember = new CheckBox(this);
         remember.setText("加密记住账号和密码");
@@ -399,7 +435,9 @@ public class MainActivity extends Activity {
 
     private void configureStepSlider(int selected) {
         int value=Math.max(0,Math.min(MAX_STEPS,selected));
-        steps.setText(Integer.toString(value));
+        String valueText=Integer.toString(value);
+        if (!valueText.contentEquals(steps.getText())) steps.setText(valueText);
+        steps.setError(null);
         displayedSteps=value; stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));
         stepSlider.setMax(MAX_STEPS);
         stepSlider.setProgress(value);
