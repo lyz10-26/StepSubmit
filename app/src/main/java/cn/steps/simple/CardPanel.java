@@ -41,9 +41,9 @@ final class CardPanel extends LinearLayout {
         rows=new LinearLayout(context);rows.setOrientation(VERTICAL);addView(rows,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout actions=new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
-        Button add=button("添加已有卡密");LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(0,dp(40),1);addParams.rightMargin=dp(6);actions.addView(add,addParams);
-        claim=button("领取网站卡密");LinearLayout.LayoutParams claimParams=new LinearLayout.LayoutParams(0,dp(40),1);claimParams.leftMargin=dp(6);actions.addView(claim,claimParams);addView(actions);
-        TextView footnote=text("按网站规则领取 · 仅展示你添加或领取的卡密",11,0xff858b92);footnote.setLineSpacing(dp(2),1f);addView(footnote);
+        Button add=button("添加已有卡密");LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(0,dp(42),1);addParams.rightMargin=dp(5);actions.addView(add,addParams);
+        claim=button("领取网站卡密");LinearLayout.LayoutParams claimParams=new LinearLayout.LayoutParams(0,dp(42),1);claimParams.leftMargin=dp(5);actions.addView(claim,claimParams);
+        LinearLayout.LayoutParams actionsParams=new LinearLayout.LayoutParams(-1,dp(42));actionsParams.topMargin=dp(12);addView(actions,actionsParams);
         add.setOnClickListener(v->showImport());refresh.setOnClickListener(v->refresh(true));claim.setOnClickListener(v->confirmClaim());
         try{JSONObject data=vault.load();if(data!=null){JSONArray a=data.optJSONArray("cards");if(a!=null)for(int i=0;i<a.length()&&entries.size()<LIMIT;i++){String key=Redemption.normalize(a.optString(i));if(!key.isEmpty()){entries.put(key,CardStatus.UNKNOWN);labels.put(key,"待校验");}}}}
         catch(Exception e){summary.setText("本机卡密读取失败，请重新添加。");}
