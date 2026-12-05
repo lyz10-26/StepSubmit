@@ -30,7 +30,10 @@ final class ApiClient {
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("Accept", "application/json, text/javascript, */*; q=0.01");
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36");
+            c.setRequestProperty("Accept-Encoding", "identity");
+            c.setRequestProperty("Connection", "close");
             c.setRequestProperty("Origin", "https://zepp.net.cn");
             c.setRequestProperty("Referer", "https://zepp.net.cn/");
             c.setRequestProperty("X-Requested-With", "XMLHttpRequest");
@@ -38,7 +41,15 @@ final class ApiClient {
             c.setFixedLengthStreamingMode(data.length);
             try (OutputStream out = c.getOutputStream()) { out.write(data); }
             int status = c.getResponseCode();
-            if (status >= 300 && status < 400) throw new IOException("服务发生重定向，已停止发送凭据");
+            if (status >= 300 && status < 400) {
+                String location = c.getHeaderField("Location");
+                String host = c.getURL().getHost();
+                String redirectHost = "";
+                try { if (location != null) redirectHost = new URL(c.getURL(), location).getHost(); } catch (Exception ignored) {}
+                if (redirectHost.equalsIgnoreCase(host))
+                    throw new IOException("服务返回站内重定向（HTTP " + status + "），请求未被重复发送；请检查服务端登录状态或页面验证。");
+                throw new IOException("服务要求跳转到其他站点（HTTP " + status + "），为保护账号密码已停止请求。");
+            }
             InputStream input = status >= 400 ? c.getErrorStream() : c.getInputStream();
             if (input == null) throw new IOException("服务未返回内容（HTTP " + status + "）");
             ByteArrayOutputStream buffer = new ByteArrayOutputStream();
