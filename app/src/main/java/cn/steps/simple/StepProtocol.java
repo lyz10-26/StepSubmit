@@ -30,6 +30,11 @@ public final class StepProtocol {
     static String claimCardForm() throws UnsupportedEncodingException {
         return "act=km_get&site_secret=" + encode(SITE_SECRET);
     }
+    static String checkCardForm(String card) throws UnsupportedEncodingException {
+        String normalized = Redemption.normalize(card == null ? "" : card);
+        if (normalized.isEmpty()) throw new IllegalArgumentException("请输入有效卡密");
+        return "act=check_km&km=" + encode(normalized) + "&site_secret=" + encode(SITE_SECRET);
+    }
     public static boolean accepted(JSONObject body) {
         // Only an explicit success response confirms that the step request was accepted.
         // 203 / not_bind_wechat is a gate, not a successful submission.
