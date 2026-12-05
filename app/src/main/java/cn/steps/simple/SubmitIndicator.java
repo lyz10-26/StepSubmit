@@ -35,9 +35,9 @@ final class SubmitIndicator extends View {
     @Override protected void onDetachedFromWindow(){stop();super.onDetachedFromWindow();}
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/28f,getHeight()/28f);
-        if(state==LOADING){paint.setColor(Color.rgb(229,231,233));canvas.drawCircle(14,14,10,paint);paint.setColor(Color.rgb(105,112,119));canvas.save();canvas.rotate(angle,14,14);canvas.drawArc(4,4,24,24,-90,260,false,paint);canvas.restore();}
+        if(state==LOADING){paint.setColor(Color.rgb(229,231,233));canvas.drawCircle(14,14,10,paint);paint.setColor(Color.rgb(255,121,0));canvas.save();canvas.rotate(angle,14,14);canvas.drawArc(4,4,24,24,-90,260,false,paint);canvas.restore();}
         else{
-            paint.setColor(state==ACCEPTED?Color.rgb(105,112,119):state==ERROR?Color.rgb(105,112,119):Color.rgb(105,112,119));canvas.drawCircle(14,14,10,paint);
+            paint.setColor(state==ACCEPTED?Color.rgb(22,160,133):state==ERROR?Color.rgb(220,85,85):Color.rgb(138,144,153));canvas.drawCircle(14,14,10,paint);
             Path p=new Path();
             if(state==ACCEPTED){p.moveTo(9,14);p.lineTo(12.5f,17.5f);p.lineTo(19,10.5f);canvas.drawPath(p,paint);}
             else if(state==ERROR){canvas.drawLine(14,8.5f,14,15,paint);canvas.drawPoint(14,19,paint);}
