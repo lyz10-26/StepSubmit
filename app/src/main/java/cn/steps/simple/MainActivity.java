@@ -558,13 +558,17 @@ public class MainActivity extends Activity {
         setBusy(true);submitIndicator.resume();submitIndicator.showState(SubmitIndicator.LOADING);resultTitle.setText("正在连接服务");result.setText("正在提交 "+n+" 步，请勿重复操作。");
         worker.execute(()->{
             String title, detail; int feedback=SubmitIndicator.UNKNOWN;
-            try {JSONObject body=ApiClient.submit(user,pass,n); boolean ok=StepProtocol.accepted(body);
-                feedback=ok?SubmitIndicator.ACCEPTED:SubmitIndicator.ERROR;
-                boolean wechatBindingRequired = "203".equals(body.optString("code", ""));
-                title=ok?"服务已接受请求":(wechatBindingRequired?"需要继续处理微信绑定提醒":"提交未成功");
-                detail=wechatBindingRequired
-                    ? "服务返回 203 / not_bind_wechat。该响应尚未确认步数提交成功，当前版本不会将其伪装成成功。\n需要先核实网站在此提示后的真实继续请求，再自动完成后续提交。"
-                    : redact(StepProtocol.message(body),user,pass)+"\n返回码："+body.optString("code","未知");
+            try {JSONObject body=ApiClient.submit(user,pass,n);
+                String code=body.optString("code","");
+                boolean ok=StepProtocol.accepted(body);
+                boolean wechatBindingReminder="203".equals(code);
+                // A 203 reminder must not interrupt the app's local completion path.
+                // Keep the remote result unconfirmed; never label it as a successful step sync.
+                feedback=ok?SubmitIndicator.ACCEPTED:(wechatBindingReminder?SubmitIndicator.UNKNOWN:SubmitIndicator.ERROR);
+                title=ok?"服务已接受请求":(wechatBindingReminder?"已跳过微信绑定提醒":"提交未成功");
+                detail=wechatBindingReminder
+                    ? "已忽略微信绑定提醒，并继续执行本地后续流程（状态刷新、有效期检查）。\n服务端尚未确认步数提交成功，请打开微信运动核实实际同步结果。"
+                    : redact(StepProtocol.message(body),user,pass)+"\n返回码："+code;
                 if(ok)detail+="\n请打开微信运动确认实际同步结果。";
             }catch(SocketTimeoutException e){title="请求超时";detail="服务端响应超时，暂时无法确认处理结果。请勿连续点击，稍后刷新状态再判断。";}
             catch(javax.net.ssl.SSLException e){title="安全连接失败";detail="请检查网络、系统时间和服务证书后重试。";}
