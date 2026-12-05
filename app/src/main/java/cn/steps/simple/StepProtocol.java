@@ -21,8 +21,9 @@ public final class StepProtocol {
     public static String form(String account, String password, int steps) throws UnsupportedEncodingException {
         validate(account, password, Integer.toString(steps));
         // apiSelect is commented out in the current site; jQuery omits undefined api.
+        // Match the actual form submitted by the site's step form.
         return "account=" + encode(account.trim()) + "&password=" + encode(password)
-            + "&steps=" + steps + "&motic=0";
+            + "&steps=" + steps + "&motic=0&force=1";
     }
     public static boolean accepted(JSONObject body) {
         // Only an explicit success response confirms that the step request was accepted.
