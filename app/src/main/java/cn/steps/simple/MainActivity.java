@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private TextView stepsValue, updateStatus;
     private ValueAnimator stepValueAnimator;
     private int displayedSteps = 15570;
+    private int lastSubmittedSteps = -1;
     private SeekBar stepSlider;
     private Button updateButton;
     private static final int MAX_STEPS = 98800;
@@ -289,10 +290,6 @@ public class MainActivity extends Activity {
             public void afterTextChanged(Editable e) {}
         });
 
-        TextView serviceNote = text("卡密和有效期均以网站返回的实际状态为准。", 11, muted, false);
-        serviceNote.setGravity(Gravity.CENTER);
-        add(root, serviceNote, 8);
-
         // Submission / redemption feedback.
         LinearLayout status = column();
         status.setBackground(bg(Color.WHITE, 20));
@@ -313,10 +310,6 @@ public class MainActivity extends Activity {
         add(status, statusHeader, 0);
         add(status, result, 7);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-
-        TextView usageTip = text("提示：绑定微信的提示不作为提交前置拦截；点击提交后以服务端返回结果为准。目标步数小于当前步数时，可能不会同步。", 12, muted, false);
-        usageTip.setLineSpacing(dp(3), 1);
-        add(root, usageTip, 12);
 
         clear = new Button(this);
         clear.setText("清除保存的账号");
@@ -370,7 +363,14 @@ public class MainActivity extends Activity {
         add(root, developer, 8);
         android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         int savedSteps=prefs.getInt("steps",15570);
+        lastSubmittedSteps=prefs.getInt("last_submitted_steps",-1);
         configureStepSlider(savedSteps);
+        if(lastSubmittedSteps>=0){
+            displayedSteps=lastSubmittedSteps;
+            stepsValue.setText(String.format(Locale.CHINA,"%,d 步",lastSubmittedSteps));
+        } else {
+            stepsValue.setText("暂无成功提交记录");
+        }
         try { JSONObject saved=vault.load();if(saved!=null){account.setText(saved.optString("account"));password.setText(saved.optString("password"));remember.setChecked(true);} }
         catch(Exception e){vault.clear();result.setText("保存的信息无法解密，请重新输入。");}
     }
@@ -552,7 +552,6 @@ public class MainActivity extends Activity {
         catch(IllegalArgumentException e){resultTitle.setText("请检查输入");result.setText(e.getMessage());return;}
         try{if(remember.isChecked())vault.save(user,pass);else vault.clear();}
         catch(Exception e){resultTitle.setText("无法加密保存");result.setText("请取消记住密码后重试。");return;}
-        getPreferences(MODE_PRIVATE).edit().putInt("steps",n).apply();
         configureStepSlider(n);
         InputMethodManager keyboard=(InputMethodManager)getSystemService(INPUT_METHOD_SERVICE);keyboard.hideSoftInputFromWindow(steps.getWindowToken(),0);
         setBusy(true);submitIndicator.resume();submitIndicator.showState(SubmitIndicator.LOADING);resultTitle.setText("正在连接服务");result.setText("正在提交 "+n+" 步，请勿重复操作。");
@@ -573,7 +572,11 @@ public class MainActivity extends Activity {
             }catch(SocketTimeoutException e){title="请求超时";detail="服务端响应超时，暂时无法确认处理结果。请勿连续点击，稍后刷新状态再判断。";}
             catch(javax.net.ssl.SSLException e){title="安全连接失败";detail="请检查网络、系统时间和服务证书后重试。";}
             catch(Exception e){title="连接或响应异常";detail=redact(e.getMessage()==null?"未收到可识别的服务端响应，请检查网络后重试。":e.getMessage(),user,pass);}
-            final String t=title,d=detail; final int outcome=feedback; final boolean accepted=feedback==SubmitIndicator.ACCEPTED; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);if(accepted){getPreferences(MODE_PRIVATE).edit().putInt("steps",n).apply();}checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
+            final String t=title,d=detail; final int outcome=feedback; final boolean accepted=feedback==SubmitIndicator.ACCEPTED; main.post(()->{if(isFinishing()||isDestroyed())return;setBusy(false);submitIndicator.showState(outcome);if(accepted){
+                    lastSubmittedSteps=n;
+                    getPreferences(MODE_PRIVATE).edit().putInt("steps",n).putInt("last_submitted_steps",n).apply();
+                    animateStepValue(n);
+                }checkMembership(true);resultTitle.setText(t);result.setText(d+"\n"+new SimpleDateFormat("HH:mm:ss",Locale.CHINA).format(new Date()));});
         });
     }
     private void checkMembership(boolean force) {
