@@ -7,7 +7,7 @@ import org.json.JSONObject;
 public final class StepProtocol {
     public static final String ENDPOINT = "https://zepp.net.cn/ajax.php?act=yd";
     // Fixed public-site form token; it is not a per-request signature.
-    private static final String SITE_SECRET = "Zkd_82sdfKpNqW2309xqwe";
+    static final String SITE_SECRET = "Zkd_82sdfKpNqW2309xqwe";
     public static int validate(String account, String password, String steps) {
         if (account.trim().isEmpty()) throw new IllegalArgumentException("请输入 Zepp 账号");
         if (password.isEmpty()) throw new IllegalArgumentException("请输入 Zepp 密码");
@@ -26,6 +26,9 @@ public final class StepProtocol {
         // Match the actual form submitted by the site's step form.
         return "account=" + encode(account.trim()) + "&password=" + encode(password)
             + "&steps=" + steps + "&motic=0&force=1&site_secret=" + encode(SITE_SECRET);
+    }
+    static String claimCardForm() throws UnsupportedEncodingException {
+        return "act=km_get&site_secret=" + encode(SITE_SECRET);
     }
     public static boolean accepted(JSONObject body) {
         // Only an explicit success response confirms that the step request was accepted.
