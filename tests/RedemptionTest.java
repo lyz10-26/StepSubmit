@@ -13,14 +13,23 @@ public class RedemptionTest {
         for(String pair:Redemption.form(" u+1@example.test "," +&=密码 "," ABC (年卡) 12 ").split("&")){
             String[] kv=pair.split("=",2);fields.put(kv[0],URLDecoder.decode(kv[1],"UTF-8"));
         }
-        check(fields.size()==3);check(fields.get("qq").equals("u+1@example.test"));
-        check(fields.get("pwd").equals(" +&=密码 "));check(fields.get("km").equals("ABC12"));
+        check(fields.size()==4);check(fields.get("qq").equals("u+1@example.test"));
+        check(fields.get("pwd").equals(" +&=密码 "));check(fields.get("km").equals("ABC12"));check(fields.get("site_secret").equals(StepProtocol.SITE_SECRET));
         invalid(" ","pass","ABC");invalid("user","","ABC");invalid("user","pass"," (月卡) ");
         check(Redemption.accepted(new JSONObject("{\"code\":0}")));
         check(Redemption.accepted(new JSONObject("{\"code\":\"0\"}")));
         for(String value:new String[]{"200","1","2","-1"})check(!Redemption.accepted(new JSONObject().put("code",value)));
         check(!Redemption.accepted(new JSONObject()));
         check(Redemption.ENDPOINT.equals("https://zepp.net.cn/ajax.php?act=kmsq"));
+        Map<String,String> status= new HashMap<>();
+        for(String pair:StepProtocol.checkCardForm(" A+B& C ").split("&")){
+            String[] kv=pair.split("=",2);status.put(kv[0],URLDecoder.decode(kv[1],"UTF-8"));
+        }
+        check(status.get("act").equals("check_km"));
+        check(status.get("km").equals("A+B&C"));
+        check(status.get("site_secret").equals(StepProtocol.SITE_SECRET));
+        try{StepProtocol.checkCardForm("  ");throw new AssertionError("Empty card accepted");}
+        catch(IllegalArgumentException expected){checks++;}
         System.out.println("PASS: "+checks+" redemption checks; no network or real cards");
     }
 }
