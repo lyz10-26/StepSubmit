@@ -175,8 +175,11 @@ public class MainActivity extends Activity {
         stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
         stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue));
         stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,225,207)));
-        stepSlider.setMinHeight(dp(68));
-        stepSlider.setPadding(dp(8), dp(18), dp(8), dp(18));
+        stepSlider.setMinHeight(dp(72));
+        stepSlider.setMinimumHeight(dp(72));
+        stepSlider.setPadding(dp(8), dp(20), dp(8), dp(20));
+        stepSlider.setClickable(true);
+        stepSlider.setFocusable(true);
         stepSlider.setThumbOffset(dp(14));
         stepSlider.setSplitTrack(false);
         GradientDrawable roundThumb = new GradientDrawable();
@@ -254,7 +257,7 @@ public class MainActivity extends Activity {
             if (cardChanged) { cards.width = cardWidth; cards.weight = cardWeight; cards.rightMargin = cardRight; cards.bottomMargin = 0; cardPanel.setLayoutParams(cards); }
             if (validityChanged) { validity.width = validityWidth; validity.weight = validityWeight; validity.topMargin = validityTop; validity.leftMargin = validityLeft; membershipCard.setLayoutParams(validity); }
         });
-        membershipTitle = text("卡密有效", 15, ink, true);
+        membershipTitle = text("🛡️  卡密有效期", 16, ink, true);
         membershipDetail = text("查询账号已兑换的会员权益，到期检查无需密码。", 12, muted, false);
         membershipDetail.setLineSpacing(dp(3), 1f);
         add(membershipCard, membershipTitle, 0);
@@ -590,7 +593,7 @@ public class MainActivity extends Activity {
     private void renderMembership() {
         if(membershipTitle==null || checkingExpiry)return;
         if(membership==null){
-            if(checkedAccount.isEmpty()){membershipTitle.setText("卡密有效期");membershipTitle.setTextColor(ink);
+            if(checkedAccount.isEmpty()){membershipTitle.setText("🛡️  卡密有效期");membershipTitle.setTextColor(ink);
             membershipDetail.setText("查询账号已兑换的会员权益，到期检查无需密码。");}
             return;
         }
