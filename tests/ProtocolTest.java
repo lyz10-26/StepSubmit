@@ -19,7 +19,11 @@ public class ProtocolTest {
         }
         check(data.get("account").equals("u+1@example.test"));check(data.get("password").equals(pass));
         check(data.get("steps").equals("15570"));
-        check(StepProtocol.form("u","p",0).endsWith("&steps=0&motic=0"));check(data.get("motic").equals("0"));check(!data.containsKey("api"));
+        check(data.get("motic").equals("0"));
+        check(data.get("force").equals("1"));
+        check(data.get("site_secret").equals("Zkd_82sdfKpNqW2309xqwe"));
+        check(StepProtocol.form("u","p",1).contains("&motic=0&force=1&site_secret="));
+        check(StepProtocol.form("u","p",0).contains("&steps=0&motic=0&force=1&site_secret="));check(!data.containsKey("api"));
         check(StepProtocol.accepted(new JSONObject("{\"code\":200}")));
         check(StepProtocol.accepted(new JSONObject("{\"code\":\"200\"}")));
         for(String body:new String[]{"{\"code\":0}","{\"code\":1}","{\"code\":-1}","{}"})check(!StepProtocol.accepted(new JSONObject(body)));
