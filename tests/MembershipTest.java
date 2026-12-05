@@ -18,6 +18,11 @@ public class MembershipTest {
         }
         check(body("0","会员未到期:2026-10-30 12:00").expiry==m.expiry);
         check(body("0","<b>会员未到期:2026-10-30 12:00:00</b>").expiry==m.expiry);
+        java.util.TimeZone originalZone=java.util.TimeZone.getDefault();
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+        Membership timestamp=Membership.parse(new JSONObject().put("code","0").put("expire_time",1793332800));
+        check(timestamp.date.equals("2026-10-30 12:00:00"));
+        java.util.TimeZone.setDefault(originalZone);
         check(body("200","成功").expiry==-1);
         check(Membership.parse(new JSONObject()).code==-1);
         check(Membership.form(" a+b@example.test ").equals("qq=a%2Bb%40example.test"));
