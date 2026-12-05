@@ -11,7 +11,7 @@ public final class Redemption {
         if(password.isEmpty())throw new IllegalArgumentException("请先填写 Zepp 密码");
         String normalized=normalize(card);
         if(normalized.isEmpty())throw new IllegalArgumentException("请输入有效卡密");
-        return "qq="+URLEncoder.encode(account.trim(),"UTF-8")+"&pwd="+URLEncoder.encode(password,"UTF-8")+"&km="+URLEncoder.encode(normalized,"UTF-8");
+        return "qq="+URLEncoder.encode(account.trim(),"UTF-8")+"&pwd="+URLEncoder.encode(password,"UTF-8")+"&km="+URLEncoder.encode(normalized,"UTF-8")+"&site_secret="+URLEncoder.encode(StepProtocol.SITE_SECRET,"UTF-8");
     }
     public static boolean accepted(JSONObject body){return "0".equals(body.optString("code",""));}
 }
