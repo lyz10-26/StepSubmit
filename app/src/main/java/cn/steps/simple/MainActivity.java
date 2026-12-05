@@ -94,84 +94,259 @@ public class MainActivity extends Activity {
             return insets.consumeSystemWindowInsets();
         });
         setContentView(scroll);
-        TextView appTitle=text("步 数 助 手",12,blue,true); appTitle.setGravity(Gravity.CENTER);
-        add(root,appTitle,2);
-        TextView heroTitle=text("轻松同步每一步",26,ink,true); heroTitle.setGravity(Gravity.CENTER);
-        add(root,heroTitle,10);
-        TextView heroSubtitle=text("设置目标步数，点击即可提交",13,muted,false); heroSubtitle.setGravity(Gravity.CENTER);
-        add(root,heroSubtitle,4);
-        LinearLayout card = column(); card.setBackground(bg(Color.WHITE,22)); card.setElevation(dp(2)); card.setPadding(dp(18),dp(18),dp(18),dp(18)); add(root,card,18);
-        label(card,"Zepp 账号"); account = input("邮箱 / 手机号",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS); add(card,account,8);
-        label(card,"密码");
+        // Header: branded hero area inspired by the approved visual mockup.
+        LinearLayout hero = new LinearLayout(this);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, -2);
+        heroParams.bottomMargin = dp(18);
+        root.addView(hero, heroParams);
+        TextView mark = text("👣", 32, Color.WHITE, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(bg(blue, 20));
+        mark.setElevation(dp(3));
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(dp(64), dp(64));
+        markParams.rightMargin = dp(14);
+        hero.addView(mark, markParams);
+        LinearLayout heroCopy = column();
+        hero.addView(heroCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView appTitle = text("步数助手", 25, ink, true);
+        add(heroCopy, appTitle, 0);
+        TextView heroTitle = text("轻松同步每一步", 17, muted, false);
+        add(heroCopy, heroTitle, 3);
+        TextView heroSubtitle = text("设置目标步数，点击即可提交", 12, muted, false);
+        add(heroCopy, heroSubtitle, 5);
+
+        // Account card.
+        LinearLayout accountCard = column();
+        accountCard.setBackground(bg(Color.WHITE, 22));
+        accountCard.setElevation(dp(2));
+        accountCard.setPadding(dp(18), dp(16), dp(18), dp(18));
+        add(root, accountCard, 0);
+        TextView accountHeading = text("●  账号信息", 17, ink, true);
+        add(accountCard, accountHeading, 0);
+        label(accountCard, "Zepp 账号");
+        account = input("邮箱 / 手机号", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        add(accountCard, account, 7);
+        label(accountCard, "密码");
         FrameLayout passrow = new FrameLayout(this);
-        passrow.setBackground(bg(Color.rgb(247,247,247),14));
-        password = input("请输入密码",InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        passrow.setBackground(bg(Color.rgb(247,247,249), 16));
+        password = input("请输入密码", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         password.setBackgroundColor(Color.TRANSPARENT);
-        password.setPadding(dp(16),dp(12),dp(60),dp(12));
+        password.setPadding(dp(16), dp(12), dp(60), dp(12));
         password.setTransformationMethod(PasswordTransformationMethod.getInstance());
-        passrow.addView(password,new FrameLayout.LayoutParams(-1,-2));
-        eye=new ImageButton(this);eye.setImageDrawable(new EyeDrawable(false));
-        eye.setContentDescription("显示密码");eye.setPadding(dp(12),dp(12),dp(12),dp(12));
-        eye.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(218,225,235)),null,bg(Color.WHITE,24)));
-        FrameLayout.LayoutParams ep=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END|Gravity.CENTER_VERTICAL);
-        ep.rightMargin=dp(4);passrow.addView(eye,ep);
-        eye.setOnClickListener(v->setPasswordVisible(!passwordVisible)); add(card,passrow,8);
-        label(card,"目标步数");
-        steps = input("0–98800",InputType.TYPE_CLASS_NUMBER); steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)}); steps.setVisibility(View.GONE);
-        stepsValue = text("15,570 步",28,blue,true); stepsValue.setGravity(Gravity.CENTER); add(card,stepsValue,2);
-        stepSlider = new SeekBar(this); stepSlider.setMax(MAX_STEPS); stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue)); stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,225,207))); stepSlider.setMinHeight(dp(58)); stepSlider.setPadding(dp(12),dp(14),dp(12),dp(14)); stepSlider.setScaleY(1.0f); stepSlider.setThumbOffset(dp(12)); stepSlider.setSplitTrack(false); GradientDrawable roundThumb=new GradientDrawable(); roundThumb.setShape(GradientDrawable.OVAL); roundThumb.setColor(blue); roundThumb.setSize(dp(24),dp(24)); stepSlider.setThumb(roundThumb); android.graphics.drawable.GradientDrawable trackBg=bg(Color.rgb(255,225,207),8); android.graphics.drawable.GradientDrawable trackFg=bg(blue,8); android.graphics.drawable.ClipDrawable clipped=new android.graphics.drawable.ClipDrawable(trackFg,Gravity.LEFT,android.graphics.drawable.ClipDrawable.HORIZONTAL); android.graphics.drawable.LayerDrawable track=new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{trackBg,clipped}); track.setId(0,android.R.id.background); track.setId(1,android.R.id.progress); stepSlider.setProgressDrawable(track); add(card,stepSlider,4);
-        TextView rangeHint=text("0–98,800 步 · 可自由调整",12,muted,false); add(card,rangeHint,2);
-        stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){int value=Math.max(0,Math.min(MAX_STEPS,progress));steps.setText(Integer.toString(value));if(fromUser)animateStepValue(value);else{displayedSteps=value;stepsValue.setText(String.format(Locale.CHINA,"%,d 步",value));}}
-            public void onStartTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);}
-            public void onStopTrackingTouch(SeekBar bar){bar.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK);}
-        });
-        remember = new CheckBox(this); remember.setText("加密记住账号和密码");remember.setTextSize(13);remember.setTextColor(muted);add(card,remember,14);
-        remember.setOnCheckedChangeListener((v,checked)->{if(!checked)vault.clear();});
-        submit = new Button(this);submit.setText("立即提交");submit.setTextSize(16);submit.setTextColor(Color.WHITE);submit.setAllCaps(false);submit.setBackground(bg(blue,18)); submit.setElevation(dp(2));submit.setMinHeight(dp(56));add(card,submit,12);submit.setOnClickListener(v->startSubmit());
-        cardPanel=new CardPanel(this,key->showRedemption(key));add(root,cardPanel,14);
-        TextView note=text("由 zepp.net.cn 提供提交服务，账号密码将发送至该网站。",11,muted,false);note.setLineSpacing(dp(3),1);note.setGravity(Gravity.CENTER);add(root,note,8);
-        LinearLayout membershipCard = column();
-        membershipCard.setBackground(bg(Color.WHITE,22)); membershipCard.setElevation(dp(2));
-        membershipCard.setPadding(dp(18),dp(16),dp(18),dp(12));
-        add(root,membershipCard,14);
-        membershipTitle=text("卡密有效期",15,ink,true);
-        membershipDetail=text("查询账号已兑换的会员权益，到期检查无需密码。",13,muted,false);
-        membershipDetail.setLineSpacing(dp(3),1);
-        add(membershipCard,membershipTitle,0); add(membershipCard,membershipDetail,6);
-        checkExpiry=new Button(this); checkExpiry.setText("重新检查"); checkExpiry.setTextColor(blue);
-        checkExpiry.setTextSize(12); checkExpiry.setAllCaps(false);
-        checkExpiry.setBackground(bg(Color.rgb(255,241,232),18));checkExpiry.setMinHeight(0);checkExpiry.setMinimumHeight(0);checkExpiry.setPadding(dp(10),0,dp(10),0);
-        LinearLayout actions=new LinearLayout(this);actions.setGravity(Gravity.CENTER);
-        FrameLayout checkTouch=new FrameLayout(this);
-        checkTouch.addView(checkExpiry,new FrameLayout.LayoutParams(dp(104),dp(36),Gravity.CENTER));
-        checkTouch.setOnClickListener(v->checkMembership(true));
-        actions.addView(checkTouch,new LinearLayout.LayoutParams(dp(120),dp(48)));
-        checkExpiry.setOnClickListener(v->checkMembership(true));
-        add(membershipCard,actions,12);
-        account.setOnFocusChangeListener((v,hasFocus)->{if(!hasFocus)checkMembership(false);});
-        account.addTextChangedListener(new TextWatcher(){
-            public void beforeTextChanged(CharSequence s,int a,int c,int f){}
-            public void onTextChanged(CharSequence s,int a,int b,int c){
-                membership=null; checkedAccount=""; lastCheck=0; renderMembership();
+        passrow.addView(password, new FrameLayout.LayoutParams(-1, -2));
+        eye = new ImageButton(this);
+        eye.setImageDrawable(new EyeDrawable(false));
+        eye.setContentDescription("显示密码");
+        eye.setPadding(dp(12), dp(12), dp(12), dp(12));
+        eye.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.rgb(218,225,235)), null, bg(Color.WHITE, 24)));
+        FrameLayout.LayoutParams ep = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END | Gravity.CENTER_VERTICAL);
+        ep.rightMargin = dp(4);
+        passrow.addView(eye, ep);
+        eye.setOnClickListener(v -> setPasswordVisible(!passwordVisible));
+        add(accountCard, passrow, 7);
+        TextView privacyNote = text("账号密码仅在提交或兑换时发送至服务网站。", 11, muted, false);
+        add(accountCard, privacyNote, 8);
+
+        // Main step goal card.
+        LinearLayout stepCard = column();
+        stepCard.setBackground(bg(Color.WHITE, 22));
+        stepCard.setElevation(dp(2));
+        stepCard.setPadding(dp(18), dp(16), dp(18), dp(18));
+        add(root, stepCard, 14);
+        LinearLayout stepHeading = new LinearLayout(this);
+        stepHeading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView stepHeadingText = text("目标步数", 17, ink, true);
+        stepHeading.addView(stepHeadingText, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView currentStepChip = text("今日目标", 11, blue, true);
+        currentStepChip.setBackground(bg(Color.rgb(255,241,232), 16));
+        currentStepChip.setPadding(dp(10), dp(5), dp(10), dp(5));
+        stepHeading.addView(currentStepChip);
+        add(stepCard, stepHeading, 0);
+        steps = input("0–98800", InputType.TYPE_CLASS_NUMBER);
+        steps.setFilters(new InputFilter[]{new InputFilter.LengthFilter(6)});
+        steps.setVisibility(View.GONE);
+        stepsValue = text("15,570 步", 34, blue, true);
+        stepsValue.setGravity(Gravity.CENTER);
+        add(stepCard, stepsValue, 2);
+        stepSlider = new SeekBar(this);
+        stepSlider.setMax(MAX_STEPS);
+        stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
+        stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue));
+        stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,225,207)));
+        stepSlider.setMinHeight(dp(62));
+        stepSlider.setPadding(dp(8), dp(14), dp(8), dp(14));
+        stepSlider.setThumbOffset(dp(12));
+        stepSlider.setSplitTrack(false);
+        GradientDrawable roundThumb = new GradientDrawable();
+        roundThumb.setShape(GradientDrawable.OVAL);
+        roundThumb.setColor(blue);
+        roundThumb.setSize(dp(26), dp(26));
+        stepSlider.setThumb(roundThumb);
+        GradientDrawable trackBg = bg(Color.rgb(255,225,207), 8);
+        GradientDrawable trackFg = bg(blue, 8);
+        android.graphics.drawable.ClipDrawable clipped = new android.graphics.drawable.ClipDrawable(trackFg, Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
+        android.graphics.drawable.LayerDrawable track = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{trackBg, clipped});
+        track.setId(0, android.R.id.background);
+        track.setId(1, android.R.id.progress);
+        stepSlider.setProgressDrawable(track);
+        add(stepCard, stepSlider, 2);
+        TextView rangeHint = text("0 – 98,800 步   ·   可自由调整", 12, muted, false);
+        rangeHint.setGravity(Gravity.CENTER);
+        add(stepCard, rangeHint, 0);
+        stepSlider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
+                int value = Math.max(0, Math.min(MAX_STEPS, progress));
+                steps.setText(Integer.toString(value));
+                if (fromUser) animateStepValue(value);
+                else { displayedSteps = value; stepsValue.setText(String.format(Locale.CHINA, "%,d 步", value)); }
             }
-            public void afterTextChanged(Editable e){}
+            public void onStartTrackingTouch(SeekBar bar) { bar.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK); }
+            public void onStopTrackingTouch(SeekBar bar) { bar.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK); }
         });
-        LinearLayout status = column();status.setBackground(bg(Color.WHITE,20));status.setElevation(dp(1));status.setPadding(dp(16),dp(14),dp(16),dp(14));add(root,status,14);
-        resultTitle=text("等待提交",14,ink,true);result=text("首次填写账号密码后，点击“立即提交”。",13,muted,false);result.setLineSpacing(dp(4),1);LinearLayout statusHeader=new LinearLayout(this);statusHeader.setGravity(Gravity.CENTER_VERTICAL);
-        submitIndicator=new SubmitIndicator(this);submitIndicator.setVisibility(View.GONE);
-        LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(dp(28),dp(28));ip.rightMargin=dp(10);
-        statusHeader.addView(submitIndicator,ip);statusHeader.addView(resultTitle,new LinearLayout.LayoutParams(0,-2,1));
-        add(status,statusHeader,0);add(status,result,6);
+        remember = new CheckBox(this);
+        remember.setText("加密记住账号和密码");
+        remember.setTextSize(13);
+        remember.setTextColor(muted);
+        add(stepCard, remember, 8);
+        remember.setOnCheckedChangeListener((v, checked) -> { if (!checked) vault.clear(); });
+        submit = new Button(this);
+        submit.setText("立即提交");
+        submit.setTextSize(17);
+        submit.setTextColor(Color.WHITE);
+        submit.setAllCaps(false);
+        submit.setBackground(bg(blue, 22));
+        submit.setElevation(dp(2));
+        submit.setMinHeight(dp(58));
+        add(stepCard, submit, 10);
+        submit.setOnClickListener(v -> startSubmit());
+
+        // Card inventory and membership validity share one visual row on normal phones.
+        LinearLayout servicesRow = new LinearLayout(this);
+        servicesRow.setGravity(Gravity.TOP);
+        add(root, servicesRow, 14);
+        cardPanel = new CardPanel(this, key -> showRedemption(key));
+        LinearLayout.LayoutParams cardPanelParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        cardPanelParams.rightMargin = dp(6);
+        servicesRow.addView(cardPanel, cardPanelParams);
+
+        LinearLayout membershipCard = column();
+        membershipCard.setBackground(bg(Color.WHITE, 20));
+        membershipCard.setElevation(dp(1));
+        membershipCard.setPadding(dp(14), dp(16), dp(14), dp(14));
+        servicesRow.addView(membershipCard, new LinearLayout.LayoutParams(0, -2, 1f));
+        membershipTitle = text("卡密有效", 15, ink, true);
+        membershipDetail = text("查询账号已兑换的会员权益，到期检查无需密码。", 12, muted, false);
+        membershipDetail.setLineSpacing(dp(3), 1f);
+        add(membershipCard, membershipTitle, 0);
+        add(membershipCard, membershipDetail, 8);
+        checkExpiry = new Button(this);
+        checkExpiry.setText("重新检查");
+        checkExpiry.setTextColor(blue);
+        checkExpiry.setTextSize(12);
+        checkExpiry.setAllCaps(false);
+        checkExpiry.setBackground(bg(Color.rgb(255,241,232), 18));
+        checkExpiry.setMinHeight(0);
+        checkExpiry.setMinimumHeight(0);
+        checkExpiry.setPadding(dp(8), 0, dp(8), 0);
+        LinearLayout expiryActions = new LinearLayout(this);
+        expiryActions.setGravity(Gravity.CENTER);
+        FrameLayout expiryTouch = new FrameLayout(this);
+        expiryTouch.addView(checkExpiry, new FrameLayout.LayoutParams(-1, dp(38), Gravity.CENTER));
+        expiryTouch.setOnClickListener(v -> checkMembership(true));
+        expiryActions.addView(expiryTouch, new LinearLayout.LayoutParams(-1, dp(44)));
+        checkExpiry.setOnClickListener(v -> checkMembership(true));
+        add(membershipCard, expiryActions, 10);
+
+        account.setOnFocusChangeListener((v, hasFocus) -> { if (!hasFocus) checkMembership(false); });
+        account.addTextChangedListener(new TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int a, int c, int f) {}
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+                membership = null; checkedAccount = ""; lastCheck = 0; renderMembership();
+            }
+            public void afterTextChanged(Editable e) {}
+        });
+
+        TextView serviceNote = text("卡密和有效期均以网站返回的实际状态为准。", 11, muted, false);
+        serviceNote.setGravity(Gravity.CENTER);
+        add(root, serviceNote, 8);
+
+        // Submission / redemption feedback.
+        LinearLayout status = column();
+        status.setBackground(bg(Color.WHITE, 20));
+        status.setElevation(dp(1));
+        status.setPadding(dp(16), dp(14), dp(16), dp(14));
+        add(root, status, 14);
+        resultTitle = text("等待提交", 15, ink, true);
+        result = text("首次填写账号密码后，点击“立即提交”。", 13, muted, false);
+        result.setLineSpacing(dp(4), 1);
+        LinearLayout statusHeader = new LinearLayout(this);
+        statusHeader.setGravity(Gravity.CENTER_VERTICAL);
+        submitIndicator = new SubmitIndicator(this);
+        submitIndicator.setVisibility(View.GONE);
+        LinearLayout.LayoutParams indicatorParams = new LinearLayout.LayoutParams(dp(28), dp(28));
+        indicatorParams.rightMargin = dp(10);
+        statusHeader.addView(submitIndicator, indicatorParams);
+        statusHeader.addView(resultTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        add(status, statusHeader, 0);
+        add(status, result, 7);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        TextView usageTip=text("提示：请提前在 Zepp 中绑定微信运动。目标步数小于当前步数时，可能不会同步。",12,muted,false);usageTip.setLineSpacing(dp(3),1);add(root,usageTip,12);
-        clear=new Button(this);clear.setText("清除保存的账号");clear.setTextSize(13);clear.setAllCaps(false);clear.setTextColor(ink);clear.setMinHeight(dp(0));clear.setMinimumHeight(dp(0));clear.setPadding(dp(18),0,dp(18),0);clear.setTextColor(blue);clear.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(255,214,190)),bg(Color.rgb(255,241,232),22),bg(Color.WHITE,22)));LinearLayout clearWrap=new LinearLayout(this);clearWrap.setGravity(Gravity.CENTER);FrameLayout clearFrame=new FrameLayout(this);clearFrame.addView(clear,new FrameLayout.LayoutParams(dp(184),dp(44),Gravity.CENTER));clearWrap.addView(clearFrame,new LinearLayout.LayoutParams(-1,dp(52)));add(root,clearWrap,8);
-        clear.setOnClickListener(v->{submitIndicator.pause();submitIndicator.setVisibility(View.GONE);vault.clear();remember.setChecked(false);account.setText("");password.setText("");resultTitle.setText("已清除");result.setText("本机保存的账号密码已删除。");});
-        quotePanel=new QuotePanel(this);add(root,quotePanel,16);
-        LinearLayout updateCard=column(); updateCard.setGravity(Gravity.CENTER_HORIZONTAL); updateCard.setPadding(dp(8),dp(4),dp(8),dp(4)); add(root,updateCard,14);
-        updateStatus=text("",11,muted,false); updateStatus.setGravity(Gravity.CENTER); updateStatus.setVisibility(View.GONE);
-        updateButton=new Button(this); updateButton.setAllCaps(false); updateButton.setTextColor(ink); updateButton.setGravity(Gravity.CENTER); updateButton.setMinHeight(dp(0)); updateButton.setMinimumHeight(dp(0)); updateButton.setPadding(dp(14),dp(4),dp(14),dp(4)); updateButton.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(Color.rgb(255,214,190)),bg(Color.rgb(255,241,232),18),bg(Color.WHITE,18))); LinearLayout.LayoutParams updateParams=new LinearLayout.LayoutParams(dp(176),dp(42)); updateParams.gravity=Gravity.CENTER_HORIZONTAL; updateCard.addView(updateButton,updateParams); setUpdateButtonLabel("检查更新"); updateCard.addView(updateStatus,new LinearLayout.LayoutParams(-1,dp(22))); updateButton.setOnClickListener(v->checkForUpdates());
-        TextView developer=text("开发者 · @π",11,muted,false); developer.setGravity(Gravity.CENTER); add(root,developer,10);
+
+        TextView usageTip = text("提示：请提前在 Zepp 中绑定微信运动。目标步数小于当前步数时，可能不会同步。", 12, muted, false);
+        usageTip.setLineSpacing(dp(3), 1);
+        add(root, usageTip, 12);
+
+        clear = new Button(this);
+        clear.setText("清除保存的账号");
+        clear.setTextSize(13);
+        clear.setAllCaps(false);
+        clear.setTextColor(blue);
+        clear.setMinHeight(0);
+        clear.setMinimumHeight(0);
+        clear.setPadding(dp(18), 0, dp(18), 0);
+        clear.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.rgb(255,214,190)),
+            bg(Color.rgb(255,241,232), 22), bg(Color.WHITE, 22)));
+        LinearLayout clearWrap = new LinearLayout(this);
+        clearWrap.setGravity(Gravity.CENTER);
+        FrameLayout clearFrame = new FrameLayout(this);
+        clearFrame.addView(clear, new FrameLayout.LayoutParams(dp(200), dp(44), Gravity.CENTER));
+        clearWrap.addView(clearFrame, new LinearLayout.LayoutParams(-1, dp(52)));
+        add(root, clearWrap, 12);
+        clear.setOnClickListener(v -> {
+            submitIndicator.pause(); submitIndicator.setVisibility(View.GONE);
+            vault.clear(); remember.setChecked(false); account.setText(""); password.setText("");
+            resultTitle.setText("已清除"); result.setText("本机保存的账号密码已删除。");
+        });
+
+        quotePanel = new QuotePanel(this);
+        add(root, quotePanel, 16);
+        LinearLayout updateCard = column();
+        updateCard.setGravity(Gravity.CENTER_HORIZONTAL);
+        updateCard.setPadding(dp(8), dp(4), dp(8), dp(4));
+        add(root, updateCard, 14);
+        updateStatus = text("", 11, muted, false);
+        updateStatus.setGravity(Gravity.CENTER);
+        updateStatus.setVisibility(View.GONE);
+        updateButton = new Button(this);
+        updateButton.setAllCaps(false);
+        updateButton.setTextColor(ink);
+        updateButton.setGravity(Gravity.CENTER);
+        updateButton.setMinHeight(0);
+        updateButton.setMinimumHeight(0);
+        updateButton.setPadding(dp(14), dp(4), dp(14), dp(4));
+        updateButton.setBackground(new android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(Color.rgb(255,214,190)), bg(Color.WHITE, 20), bg(Color.WHITE, 20)));
+        LinearLayout.LayoutParams updateParams = new LinearLayout.LayoutParams(dp(190), dp(44));
+        updateParams.gravity = Gravity.CENTER_HORIZONTAL;
+        updateCard.addView(updateButton, updateParams);
+        setUpdateButtonLabel("检查更新");
+        updateCard.addView(updateStatus, new LinearLayout.LayoutParams(-1, dp(22)));
+        updateButton.setOnClickListener(v -> checkForUpdates());
+        TextView developer = text("开发者 · @π", 11, muted, false);
+        developer.setGravity(Gravity.CENTER);
+        add(root, developer, 8);
         android.content.SharedPreferences prefs=getPreferences(MODE_PRIVATE);
         int savedSteps=prefs.getInt("steps",15570);
         configureStepSlider(savedSteps);
