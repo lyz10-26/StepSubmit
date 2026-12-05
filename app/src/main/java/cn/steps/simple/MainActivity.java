@@ -26,7 +26,7 @@ import java.util.concurrent.*;
 import org.json.JSONObject;
 
 public class MainActivity extends Activity {
-    private final int blue = Color.rgb(255,105,0), ink = Color.rgb(38,38,38), muted = Color.rgb(139,139,139), surface = Color.rgb(246,246,246);
+    private final int blue = Color.rgb(255,121,0), ink = Color.rgb(37,42,49), muted = Color.rgb(138,144,153), surface = Color.rgb(245,246,248);
     private EditText account, password, steps;
     private TextView stepsValue, updateStatus;
     private ValueAnimator stepValueAnimator;
@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
     private EditText input(String hint, int type) {
         EditText e = new EditText(this); e.setSingleLine(true); e.setTextSize(16); e.setTextColor(ink);
         e.setHintTextColor(muted); e.setHint(hint); e.setInputType(type); e.setPadding(dp(16),dp(12),dp(16),dp(12));
-        e.setBackground(bg(Color.rgb(247,247,247),14)); e.setMinHeight(dp(54));
+        e.setBackground(bg(Color.rgb(243,244,246),14)); e.setMinHeight(dp(54));
         if (Build.VERSION.SDK_INT >= 26) e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         return e;
     }
@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
         accountCard.setElevation(dp(2));
         accountCard.setPadding(dp(18), dp(16), dp(18), dp(18));
         add(root, accountCard, 0);
-        TextView accountHeading = text("●  账号信息", 17, ink, true);
+        TextView accountHeading = text("👤  账号信息", 17, ink, true);
         add(accountCard, accountHeading, 0);
         label(accountCard, "Zepp 账号");
         account = input("邮箱 / 手机号", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
@@ -157,7 +157,7 @@ public class MainActivity extends Activity {
         add(root, stepCard, 14);
         LinearLayout stepHeading = new LinearLayout(this);
         stepHeading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView stepHeadingText = text("目标步数", 17, ink, true);
+        TextView stepHeadingText = text("👟  目标步数", 17, ink, true);
         stepHeading.addView(stepHeadingText, new LinearLayout.LayoutParams(0, -2, 1));
         TextView currentStepChip = text("今日目标", 11, blue, true);
         currentStepChip.setBackground(bg(Color.rgb(255,241,232), 16));
@@ -175,16 +175,16 @@ public class MainActivity extends Activity {
         stepSlider.setProgressTintList(android.content.res.ColorStateList.valueOf(blue));
         stepSlider.setThumbTintList(android.content.res.ColorStateList.valueOf(blue));
         stepSlider.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(255,225,207)));
-        stepSlider.setMinHeight(dp(62));
-        stepSlider.setPadding(dp(8), dp(14), dp(8), dp(14));
-        stepSlider.setThumbOffset(dp(12));
+        stepSlider.setMinHeight(dp(68));
+        stepSlider.setPadding(dp(8), dp(18), dp(8), dp(18));
+        stepSlider.setThumbOffset(dp(14));
         stepSlider.setSplitTrack(false);
         GradientDrawable roundThumb = new GradientDrawable();
         roundThumb.setShape(GradientDrawable.OVAL);
         roundThumb.setColor(blue);
-        roundThumb.setSize(dp(26), dp(26));
+        roundThumb.setSize(dp(28), dp(28));
         stepSlider.setThumb(roundThumb);
-        GradientDrawable trackBg = bg(Color.rgb(255,225,207), 8);
+        GradientDrawable trackBg = bg(Color.rgb(255,228,211), 8);
         GradientDrawable trackFg = bg(blue, 8);
         android.graphics.drawable.ClipDrawable clipped = new android.graphics.drawable.ClipDrawable(trackFg, Gravity.LEFT, android.graphics.drawable.ClipDrawable.HORIZONTAL);
         android.graphics.drawable.LayerDrawable track = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{trackBg, clipped});
@@ -216,26 +216,45 @@ public class MainActivity extends Activity {
         submit.setTextSize(17);
         submit.setTextColor(Color.WHITE);
         submit.setAllCaps(false);
-        submit.setBackground(bg(blue, 22));
+        submit.setBackground(bg(blue, 16));
         submit.setElevation(dp(2));
         submit.setMinHeight(dp(58));
         add(stepCard, submit, 10);
         submit.setOnClickListener(v -> startSubmit());
 
         // Card inventory and membership validity share one visual row on normal phones.
+        // Responsive service cards: stacked on phones, side-by-side only when there is real room.
         LinearLayout servicesRow = new LinearLayout(this);
+        servicesRow.setOrientation(LinearLayout.VERTICAL);
         servicesRow.setGravity(Gravity.TOP);
         add(root, servicesRow, 14);
         cardPanel = new CardPanel(this, key -> showRedemption(key));
-        LinearLayout.LayoutParams cardPanelParams = new LinearLayout.LayoutParams(0, -2, 1f);
-        cardPanelParams.rightMargin = dp(6);
+        LinearLayout.LayoutParams cardPanelParams = new LinearLayout.LayoutParams(-1, -2);
         servicesRow.addView(cardPanel, cardPanelParams);
 
         LinearLayout membershipCard = column();
-        membershipCard.setBackground(bg(Color.WHITE, 20));
+        membershipCard.setBackground(bg(Color.WHITE, 22));
         membershipCard.setElevation(dp(1));
-        membershipCard.setPadding(dp(14), dp(16), dp(14), dp(14));
-        servicesRow.addView(membershipCard, new LinearLayout.LayoutParams(0, -2, 1f));
+        membershipCard.setPadding(dp(18), dp(16), dp(18), dp(16));
+        LinearLayout.LayoutParams membershipCardParams = new LinearLayout.LayoutParams(-1, -2);
+        membershipCardParams.topMargin = dp(14);
+        servicesRow.addView(membershipCard, membershipCardParams);
+        servicesRow.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int available = right - left;
+            boolean wide = available >= dp(520);
+            servicesRow.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams cards = (LinearLayout.LayoutParams) cardPanel.getLayoutParams();
+            LinearLayout.LayoutParams validity = (LinearLayout.LayoutParams) membershipCard.getLayoutParams();
+            if (wide) {
+                cards.width = 0; cards.weight = 1f; cards.rightMargin = dp(8); cards.bottomMargin = 0;
+                validity.width = 0; validity.weight = 1f; validity.topMargin = 0; validity.leftMargin = dp(8);
+            } else {
+                cards.width = -1; cards.weight = 0f; cards.rightMargin = 0; cards.bottomMargin = 0;
+                validity.width = -1; validity.weight = 0f; validity.topMargin = dp(14); validity.leftMargin = 0;
+            }
+            cardPanel.setLayoutParams(cards);
+            membershipCard.setLayoutParams(validity);
+        });
         membershipTitle = text("卡密有效", 15, ink, true);
         membershipDetail = text("查询账号已兑换的会员权益，到期检查无需密码。", 12, muted, false);
         membershipDetail.setLineSpacing(dp(3), 1f);
@@ -293,7 +312,7 @@ public class MainActivity extends Activity {
         add(status, result, 7);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
 
-        TextView usageTip = text("提示：请提前在 Zepp 中绑定微信运动。目标步数小于当前步数时，可能不会同步。", 12, muted, false);
+        TextView usageTip = text("提示：绑定微信的提示不作为提交前置拦截；点击提交后以服务端返回结果为准。目标步数小于当前步数时，可能不会同步。", 12, muted, false);
         usageTip.setLineSpacing(dp(3), 1);
         add(root, usageTip, 12);
 
