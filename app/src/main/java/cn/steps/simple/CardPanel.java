@@ -31,16 +31,16 @@ final class CardPanel extends LinearLayout {
     private final Runnable ticker=new Runnable(){public void run(){if(!active||destroyed)return;refresh(false);main.postDelayed(this,30000);}};
     CardPanel(Context context,Redeemer redeemer){
         super(context);this.redeemer=redeemer;vault=new Vault(context,"private_cards_v1");
-        setOrientation(VERTICAL);setPadding(dp(16),dp(16),dp(16),dp(14));setBackground(bg(Color.WHITE,20));setElevation(dp(1));
+        setOrientation(VERTICAL);setPadding(dp(14),dp(16),dp(14),dp(14));setBackground(bg(Color.WHITE,20));setElevation(dp(1));
         LinearLayout head=new LinearLayout(context);head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=text("我的卡密",14,0xff262626);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        TextView title=text("▣  我的卡密",15,0xff262626);head.addView(title,new LinearLayout.LayoutParams(0,-2,1));
         refresh=button("刷新");head.addView(refresh,new LinearLayout.LayoutParams(dp(68),dp(48)));addView(head);
-        summary=text("最多 5 张 · 前台每 30 秒校验",11,0xff858b92);addView(summary);
+        summary=text("最多 5 张 · 前台每 30 秒校验",11,0xff858b92);summary.setLineSpacing(dp(2),1f);addView(summary);
         rows=new LinearLayout(context);rows.setOrientation(VERTICAL);addView(rows,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout actions=new LinearLayout(context);
         Button add=button("添加已有卡密");actions.addView(add,new LinearLayout.LayoutParams(0,dp(48),1));
         claim=button("领取网站卡密");actions.addView(claim,new LinearLayout.LayoutParams(0,dp(48),1));addView(actions);
-        addView(text("按网站规则领取；仅展示你领取或添加的卡密。",11,0xff858b92));
+        TextView footnote=text("按网站规则领取；仅展示你领取或添加的卡密。",10,0xff858b92);footnote.setLineSpacing(dp(2),1f);addView(footnote);
         add.setOnClickListener(v->showImport());refresh.setOnClickListener(v->refresh(true));claim.setOnClickListener(v->confirmClaim());
         try{JSONObject data=vault.load();if(data!=null){JSONArray a=data.optJSONArray("cards");if(a!=null)for(int i=0;i<a.length()&&entries.size()<LIMIT;i++){String key=Redemption.normalize(a.optString(i));if(!key.isEmpty()){entries.put(key,CardStatus.UNKNOWN);labels.put(key,"待校验");}}}}
         catch(Exception e){summary.setText("本机卡密读取失败，请重新添加。");}
