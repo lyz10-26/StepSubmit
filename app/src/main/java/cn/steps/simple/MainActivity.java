@@ -560,12 +560,12 @@ public class MainActivity extends Activity {
             String title, detail; int feedback=SubmitIndicator.UNKNOWN;
             try {JSONObject body=ApiClient.submit(user,pass,n); boolean ok=StepProtocol.accepted(body);
                 feedback=ok?SubmitIndicator.ACCEPTED:SubmitIndicator.ERROR;
-                boolean ignoredWechatReminder = "203".equals(body.optString("code", ""));
-                title=ok?(ignoredWechatReminder?"已忽略微信绑定提醒":"服务已接受请求"):"提交未成功";
-                detail=ignoredWechatReminder
-                    ? "已忽略微信绑定提醒（203），不再阻断本次提交流程。\n请打开微信运动确认实际同步结果。"
+                boolean wechatBindingRequired = "203".equals(body.optString("code", ""));
+                title=ok?"服务已接受请求":(wechatBindingRequired?"需要继续处理微信绑定提醒":"提交未成功");
+                detail=wechatBindingRequired
+                    ? "服务返回 203 / not_bind_wechat。该响应尚未确认步数提交成功，当前版本不会将其伪装成成功。\n需要先核实网站在此提示后的真实继续请求，再自动完成后续提交。"
                     : redact(StepProtocol.message(body),user,pass)+"\n返回码："+body.optString("code","未知");
-                if(ok && !ignoredWechatReminder)detail+="\n请打开微信运动确认实际同步结果。";
+                if(ok)detail+="\n请打开微信运动确认实际同步结果。";
             }catch(SocketTimeoutException e){title="请求超时";detail="服务端响应超时，暂时无法确认处理结果。请勿连续点击，稍后刷新状态再判断。";}
             catch(javax.net.ssl.SSLException e){title="安全连接失败";detail="请检查网络、系统时间和服务证书后重试。";}
             catch(Exception e){title="连接或响应异常";detail=redact(e.getMessage()==null?"未收到可识别的服务端响应，请检查网络后重试。":e.getMessage(),user,pass);}
