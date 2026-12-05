@@ -242,18 +242,17 @@ public class MainActivity extends Activity {
         servicesRow.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
             boolean wide = available >= dp(520);
-            servicesRow.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            int wantedOrientation = wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL;
+            if (servicesRow.getOrientation() != wantedOrientation) servicesRow.setOrientation(wantedOrientation);
             LinearLayout.LayoutParams cards = (LinearLayout.LayoutParams) cardPanel.getLayoutParams();
             LinearLayout.LayoutParams validity = (LinearLayout.LayoutParams) membershipCard.getLayoutParams();
-            if (wide) {
-                cards.width = 0; cards.weight = 1f; cards.rightMargin = dp(8); cards.bottomMargin = 0;
-                validity.width = 0; validity.weight = 1f; validity.topMargin = 0; validity.leftMargin = dp(8);
-            } else {
-                cards.width = -1; cards.weight = 0f; cards.rightMargin = 0; cards.bottomMargin = 0;
-                validity.width = -1; validity.weight = 0f; validity.topMargin = dp(14); validity.leftMargin = 0;
-            }
-            cardPanel.setLayoutParams(cards);
-            membershipCard.setLayoutParams(validity);
+            int cardWidth = wide ? 0 : -1, cardRight = wide ? dp(8) : 0;
+            int validityWidth = wide ? 0 : -1, validityTop = wide ? 0 : dp(14), validityLeft = wide ? dp(8) : 0;
+            float cardWeight = wide ? 1f : 0f, validityWeight = wide ? 1f : 0f;
+            boolean cardChanged = cards.width != cardWidth || cards.weight != cardWeight || cards.rightMargin != cardRight;
+            boolean validityChanged = validity.width != validityWidth || validity.weight != validityWeight || validity.topMargin != validityTop || validity.leftMargin != validityLeft;
+            if (cardChanged) { cards.width = cardWidth; cards.weight = cardWeight; cards.rightMargin = cardRight; cards.bottomMargin = 0; cardPanel.setLayoutParams(cards); }
+            if (validityChanged) { validity.width = validityWidth; validity.weight = validityWeight; validity.topMargin = validityTop; validity.leftMargin = validityLeft; membershipCard.setLayoutParams(validity); }
         });
         membershipTitle = text("卡密有效", 15, ink, true);
         membershipDetail = text("查询账号已兑换的会员权益，到期检查无需密码。", 12, muted, false);
