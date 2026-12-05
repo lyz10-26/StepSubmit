@@ -15,7 +15,7 @@ final class ApiClient {
         return post(Redemption.ENDPOINT,Redemption.form(account,password,card));
     }
     static JSONObject checkCard(String card) throws Exception {
-        return post("https://zepp.net.cn/ajax.php", "act=check_km&km="+java.net.URLEncoder.encode(card,"UTF-8"),10000);
+        return post("https://zepp.net.cn/ajax.php", StepProtocol.checkCardForm(card),10000);
     }
     static JSONObject claimCard() throws Exception {
         return post("https://zepp.net.cn/ajax.php", StepProtocol.claimCardForm(),10000);
