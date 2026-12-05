@@ -16,7 +16,7 @@ public final class Membership {
     private Membership(int c,long e,String d){code=c;expiry=e;date=d;}
     public static String form(String account)throws Exception {
         if(account.trim().isEmpty())throw new IllegalArgumentException("请输入账号");
-        return "qq="+java.net.URLEncoder.encode(account.trim(),"UTF-8");
+        return "qq="+java.net.URLEncoder.encode(account.trim(),"UTF-8")+"&site_secret="+java.net.URLEncoder.encode(StepProtocol.SITE_SECRET,"UTF-8");
     }
     public static Membership parse(JSONObject body) {
         String raw=body.optString("code","");
